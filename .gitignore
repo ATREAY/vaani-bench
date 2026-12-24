@@ -1,0 +1,12 @@
+# secrets
+.env
+api key
+# private research (names the beta model)
+private_notes/
+# local
+.venv/
+.vscode/
+__pycache__/
+*.pyc
+# raw run output (audio, large); publish curated reports separately
+results/
