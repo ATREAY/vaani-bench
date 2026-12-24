@@ -64,7 +64,21 @@ uv run python -m vaanibench.run --only emotion_tag      # one category
 uv run python -m vaanibench.run --baseline              # compare with a baseline model
 ```
 
-Each run writes `results/<run-id>/` with `report.md`, `results.jsonl` and all audio.
+### Controlled experiments
+
+```bash
+uv run python -m vaanibench.experiments tags      # do emotion/sound tags measurably change the voice?
+uv run python -m vaanibench.experiments params    # do pace/pitch/loudness do what they claim?
+uv run python -m vaanibench.experiments voices    # sweep every available voice
+uv run python -m vaanibench.experiments load      # latency and limits under concurrent load
+```
+
+The tag experiment uses signal processing (`vaanibench/analysis.py`: loudness, pitch via autocorrelation,
+pitch spread, voiced ratio, pauses, clipping). Each tag is compared with a neutral reference generated several
+times, and a change only counts if it's larger than the model's own run-to-run variation.
+
+Each run writes `results/<run-id>/` with `report.md`, `results.jsonl` and all audio. Findings so far are in
+[FINDINGS.md](FINDINGS.md).
 Model IDs are kept out of results (error messages are redacted), so reports can be shared.
 
 ## Status

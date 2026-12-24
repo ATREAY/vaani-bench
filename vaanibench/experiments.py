@@ -214,13 +214,148 @@ def exp_params(sv: Sarvam) -> Path:
     return path
 
 
+# ------------------------------------------------------------------------- voices
+VOICE_LANG = {"hi": "hi-IN", "en": "en-IN", "enhi": "hi-IN", "bn": "bn-IN", "ta": "ta-IN", "te": "te-IN",
+              "gu": "gu-IN", "kn": "kn-IN", "mr": "mr-IN", "pa": "pa-IN", "ml": "ml-IN", "or": "od-IN",
+              "as": "as-IN"}
+SWEEP_TEXT = {
+    "hi-IN": "नमस्ते, मैं आपकी कैसे मदद कर सकती हूँ? आज का दिन बहुत अच्छा है।",
+    "en-IN": "Hello, how can I help you today? It is a lovely day outside.",
+    "enhi": "Hello, मैं आपकी कैसे help कर सकती हूँ? आज का दिन बहुत अच्छा है।",
+    "bn-IN": "নমস্কার, আমি আপনাকে কীভাবে সাহায্য করতে পারি? আজকের দিনটা খুব সুন্দর।",
+    "ta-IN": "வணக்கம், நான் உங்களுக்கு எப்படி உதவ முடியும்? இன்று ஒரு அழகான நாள்.",
+    "te-IN": "నమస్కారం, నేను మీకు ఎలా సహాయం చేయగలను? ఈ రోజు చాలా బాగుంది.",
+    "gu-IN": "નમસ્તે, હું તમારી કેવી રીતે મદદ કરી શકું? આજનો દિવસ ખૂબ સરસ છે.",
+    "kn-IN": "ನಮಸ್ಕಾರ, ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು? ಇಂದು ತುಂಬಾ ಒಳ್ಳೆಯ ದಿನ.",
+    "mr-IN": "नमस्कार, मी तुमची कशी मदत करू शकते? आजचा दिवस खूप छान आहे.",
+    "pa-IN": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ ਤੁਹਾਡੀ ਕਿਵੇਂ ਮਦਦ ਕਰ ਸਕਦੀ ਹਾਂ? ਅੱਜ ਦਾ ਦਿਨ ਬਹੁਤ ਵਧੀਆ ਹੈ।",
+    "ml-IN": "നമസ്കാരം, ഞാൻ നിങ്ങളെ എങ്ങനെ സഹായിക്കും? ഇന്ന് നല്ല ദിവസമാണ്.",
+    "od-IN": "ନମସ୍କାର, ମୁଁ ଆପଣଙ୍କୁ କିପରି ସାହାଯ୍ୟ କରିପାରିବି? ଆଜି ବହୁତ ସୁନ୍ଦର ଦିନ।",
+    "as-IN": "নমস্কাৰ, মই আপোনাক কেনেকৈ সহায় কৰিব পাৰোঁ? আজি বৰ ধুনীয়া দিন।",
+}
+
+
+def discover_voices(sv: Sarvam) -> list[str]:
+    """The API lists every compatible speaker when you send an invalid one — use that as the source of truth."""
+    r = sv.tts("Hi.", "en-IN", speaker="__not_a_voice__")
+    if "are:" not in r.error:
+        raise SystemExit(f"could not discover voices: {r.error[:200]}")
+    return [v.strip(" .") for v in r.error.split("are:", 1)[1].split(",") if v.strip(" .")]
+
+
+def exp_voices(sv: Sarvam) -> Path:
+    run_dir, audio = _new_run("voices")
+    voices = discover_voices(sv)
+    jobs, keys = [], []
+    for v in voices:
+        tag = v.split("_")[1]
+        lang = VOICE_LANG.get(tag, "en-IN")
+        text = SWEEP_TEXT["enhi"] if tag == "enhi" else SWEEP_TEXT[lang]
+        keys.append((v, tag, lang))
+        jobs.append((_synth, (sv, text, lang, v, audio / f"{v}.wav"), {}))
+    print(f"voice sweep: {len(voices)} voices")
+    rows = _run_jobs(jobs, workers=8)
+    for (v, tag, lang), r in zip(keys, rows):
+        r.update({"voice_lang": tag, "language_code": lang})
+        if r.get("duration_s"):
+            r["chars_per_s"] = round(metrics.chars_per_second(r["text"], r["duration_s"]), 2)
+    # Judge high-CER clips so transliteration doesn't count as an error.
+    for r in rows:
+        if r.get("cer", 0) > 0.2 and r.get("transcript"):
+            j = sv.judge_equivalence(r["text"], r["transcript"], r["language_code"])
+            r["judge_equivalent"], r["judge_issues"] = j["equivalent"], j["issues"]
+    (run_dir / "results.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+
+    ok = [r for r in rows if r.get("status") == 200]
+    cps = [r["chars_per_s"] for r in ok if r.get("chars_per_s")]
+    mu, sd = st.mean(cps), st.stdev(cps)
+    problems = []
+    for r in rows:
+        why = []
+        if r.get("status") != 200:
+            why.append(f"HTTP {r['status']}: {r.get('error', '')[:90]}")
+        else:
+            if r.get("cer", 0) > 0.2 and r.get("judge_equivalent") is not True:
+                why.append(f"content mismatch CER {r['cer']}: {'; '.join(r.get('judge_issues') or [])[:120]}")
+            if r.get("chars_per_s") and abs(r["chars_per_s"] - mu) > 2.5 * sd:
+                why.append(f"unusual speed {r['chars_per_s']} chars/s (mean {mu:.1f})")
+            if r.get("lead_silence_s", 0) > 0.6 or r.get("trail_silence_s", 0) > 1.0:
+                why.append(f"long silence (lead {r['lead_silence_s']}s, trail {r['trail_silence_s']}s)")
+            if r.get("clipping_pct", 0) > 0.05:
+                why.append(f"clipping {r['clipping_pct']}%")
+        if why:
+            problems.append((r["speaker"], why))
+
+    lines = [f"# Voice sweep: all {len(voices)} voices\n",
+             "Every voice speaks the same short greeting in its own language; checked for errors, "
+             "intelligibility (Saaras round-trip + Sarvam 105B judge), speaking rate, silences and clipping.\n",
+             f"- Voices that worked: **{len(ok)}/{len(rows)}**",
+             f"- Median CER: **{st.median([r['cer'] for r in ok if 'cer' in r]):.3f}**",
+             f"- Speaking rate: mean {mu:.1f} chars/s (sd {sd:.1f})",
+             f"- Voices with problems: **{len(problems)}**\n",
+             "## By language\n", "| Voice lang | Voices | Worked | Median CER | Median chars/s | Median latency (s) |",
+             "|---|---:|---:|---:|---:|---:|"]
+    groups: dict[str, list] = {}
+    for r in rows:
+        groups.setdefault(r["voice_lang"], []).append(r)
+    for g, rs in sorted(groups.items(), key=lambda x: -len(x[1])):
+        k = [r for r in rs if r.get("status") == 200]
+        med = lambda key: f"{st.median([r[key] for r in k if r.get(key) is not None]):.2f}" if k else "–"
+        lines.append(f"| {g} | {len(rs)} | {len(k)} | {med('cer')} | {med('chars_per_s')} | {med('latency_s')} |")
+    lines += ["\n## Voices with problems\n", "| Voice | Issue |", "|---|---|"]
+    lines += [f"| `{v}` | {'<br>'.join(w)} |" for v, w in problems] or ["| – | none |"]
+    path = run_dir / "report.md"
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+# --------------------------------------------------------------------------- load
+def exp_load(sv: Sarvam, burst: int) -> Path:
+    """Fire `burst` identical-size requests at once (REST and stream) and measure latency under load."""
+    import time
+
+    run_dir, _ = _new_run("load")
+    text = "This is a short request used to measure how latency behaves when many arrive at once."
+    spk = "aparna_en_companion"
+    out = ["# Latency under concurrent load\n", f"{burst} requests fired simultaneously, ~{len(text)} chars each.\n",
+           "| Mode | Concurrency | OK | 429/5xx | p50 (s) | p95 (s) | max (s) | p50 TTFB (s) |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    rows = []
+    for mode in ("rest", "stream"):
+        for conc in (1, burst // 2, burst):
+            fn = sv.tts if mode == "rest" else sv.tts_stream
+            t0 = time.time()
+            with ThreadPoolExecutor(max_workers=conc) as ex:
+                res = list(ex.map(lambda _: fn(text, "en-IN", speaker=spk), range(conc)))
+            lat = sorted(r.latency_s for r in res if r.ok)
+            tt = sorted(r.ttfb_s for r in res if r.ttfb_s)
+            bad = sum(1 for r in res if not r.ok)
+            q = lambda xs, p: xs[min(len(xs) - 1, int(p * (len(xs) - 1)))] if xs else None
+            out.append(f"| {mode} | {conc} | {len(lat)} | {bad} | {_n(q(lat, .5))} | {_n(q(lat, .95))} | "
+                       f"{_n(lat[-1] if lat else None)} | {_n(q(tt, .5))} |")
+            rows.append({"mode": mode, "concurrency": conc, "latencies": lat, "ttfb": tt, "errors": bad,
+                         "wall_s": round(time.time() - t0, 2),
+                         "error_samples": list({f"HTTP {r.status}: " + r.error.replace(sv.s.tts_model, "<model>")[:120]
+                                           for r in res if not r.ok})[:3]})
+            print(out[-1])
+    (run_dir / "results.json").write_text(json.dumps(rows, indent=2))
+    path = run_dir / "report.md"
+    path.write_text("\n".join(out) + "\n")
+    return path
+
+
+def _n(x):
+    return "–" if x is None else f"{x:.2f}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("experiment", choices=["tags", "params"])
+    ap.add_argument("experiment", choices=["tags", "params", "voices", "load"])
     ap.add_argument("--repeats", type=int, default=3, help="neutral repeats per voice (tags)")
+    ap.add_argument("--burst", type=int, default=20, help="max concurrent requests (load)")
     args = ap.parse_args()
     sv = Sarvam()
-    path = exp_tags(sv, args.repeats) if args.experiment == "tags" else exp_params(sv)
+    path = {"tags": lambda: exp_tags(sv, args.repeats), "params": lambda: exp_params(sv),
+            "voices": lambda: exp_voices(sv), "load": lambda: exp_load(sv, args.burst)}[args.experiment]()
     print(f"→ {path.relative_to(ROOT)}")
 
 
