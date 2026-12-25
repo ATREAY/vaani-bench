@@ -44,3 +44,34 @@ records what was found and when.
 - Some emotion tags (angry, confused, happy) showed **no consistent acoustic change** on simple measures
   (loudness, pitch, pitch spread, timing). They may still be audible as timbre or prosody, so listening tests are next.
 - `<shout>` raises pitch strongly (+71 to +103 Hz) but barely changes loudness, possibly because of loudness normalisation.
+
+## 2026-12-25 — Contract probes (raw HTTP, `vaanibench/contract.py`)
+
+60 raw-HTTP probes (Unicode, character counting, validation, audio formats, streaming), plus checks on
+pronunciation dictionaries and on tags in more languages.
+
+### What passed
+- **Unicode:** emoji are skipped, ZWJ/ZWNJ and control characters are ignored, NFC and NFD text give the same
+  result, Devanagari/Bengali digits are read as numbers, and Urdu script under hi-IN is spoken correctly.
+- **Character limit** is counted in Unicode code points (500 Hindi code points accepted, 501 rejected; emoji
+  are not double-counted).
+- **Audio formats:** every codec (wav, mp3, aac, flac, opus, linear16, mulaw, alaw) decodes, and WAV headers
+  match all 7 requested sample rates, on both REST and streaming. Stream bitrates are respected.
+- **Pronunciation dictionaries** work with this model over both REST and streaming.
+- **Expressive tags** work in Tamil, Bengali, Telugu, Marathi and Kannada (CER 0.00, no tags spoken).
+- Authentication, malformed JSON, whitespace-only and emoji-only text, and out-of-range values all get clean errors.
+
+### New issues reported to the team (details private)
+| # | Area | Type |
+|---|---|---|
+| 12 | Text normalisation | HTML entities are spoken literally (e.g. "and amp") |
+| 13 | Text normalisation | Markdown symbols are spoken (e.g. "underscore"), which matters for LLM → TTS pipelines |
+| 14 | Robustness | Repeated punctuation ("!!!!!!") adds filler sounds that aren't in the text (2/3 runs vs 0/3 control) |
+| 15 | Error messages | A validation error suggests a parameter that this model rejects |
+| 16 | Error messages | The invalid-model error lists the valid models without the one being tested |
+| 17 | Dictionaries API | Errors use a different body shape (no error code or request ID) and vague messages |
+| 18 | Dictionaries API | Deleting a non-existent dictionary returns HTTP 200 (with `success: false`) instead of 404 |
+| 19 | Docs | Streaming with an unknown dictionary is documented as 500; the API (correctly) returns 404 |
+| 20 | Error messages | The malformed-JSON error gives a bare character offset with no context |
+| 21 | Docs | Omitting `language_code` works (auto-detect) but is undocumented and triggers a quality-check warning |
+| 22 | Speech-to-text | With a mismatched `language_code`, Saaras "transcribe" mode silently **translates** instead of transcribing |

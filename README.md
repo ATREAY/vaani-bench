@@ -71,7 +71,11 @@ uv run python -m vaanibench.experiments tags      # do emotion/sound tags measur
 uv run python -m vaanibench.experiments params    # do pace/pitch/loudness do what they claim?
 uv run python -m vaanibench.experiments voices    # sweep every available voice
 uv run python -m vaanibench.experiments load      # latency and limits under concurrent load
+uv run python -m vaanibench.contract              # raw-HTTP contract probes: Unicode, validation, formats, streaming
 ```
+
+`contract.py` bypasses the SDK so client-side validation can't hide server behaviour, and decodes every
+returned file with `ffprobe` to check its codec, sample rate and bitrate against the request.
 
 The tag experiment uses signal processing (`vaanibench/analysis.py`: loudness, pitch via autocorrelation,
 pitch spread, voiced ratio, pauses, clipping). Each tag is compared with a neutral reference generated several
