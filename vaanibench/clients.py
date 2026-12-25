@@ -1,4 +1,5 @@
-"""Thin, instrumented wrappers around the Sarvam SDK: TTS (Bulbul), STT (Saaras), LLM (Sarvam 105B).
+"""Thin, instrumented wrappers around the Sarvam SDK: TTS (Bulbul), STT (Saaras), judges (Sarvam Prism and
+Sarvam 105B, both served by Token Factory).
 
 Every call returns a result object with timing and the raw error (status + message) instead of
 raising, because for a test harness the *failure* is data too.
@@ -57,6 +58,34 @@ def wav_duration(data: bytes) -> float | None:
             return w.getnframes() / float(w.getframerate())
     except Exception:
         return None
+
+
+def split_wav_at_pauses(data: bytes, max_s: float) -> list[bytes]:
+    """Cut a WAV into pieces of at most `max_s` seconds, preferring the quietest point near each limit."""
+    import numpy as np
+
+    with wave.open(io.BytesIO(data)) as w:
+        sr, width, ch = w.getframerate(), w.getsampwidth(), w.getnchannels()
+        raw = w.readframes(w.getnframes())
+    x = np.frombuffer(raw, dtype="<i2").reshape(-1, ch)[:, 0].astype(np.float32)
+    hop = int(0.02 * sr)
+    out, start = [], 0
+    while start < len(x):
+        limit = start + int(max_s * sr)
+        if limit >= len(x):
+            cut = len(x)
+        else:
+            lo = start + int(max_s * 0.6 * sr)  # search the last 40% of the window for a pause
+            seg = x[lo:limit]
+            frames = seg[: len(seg) // hop * hop].reshape(-1, hop)
+            cut = lo + int(np.argmin((frames ** 2).mean(axis=1))) * hop + hop // 2
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+            w.writeframes(x[start:cut].astype("<i2").tobytes())
+        out.append(buf.getvalue())
+        start = cut
+    return out
 
 
 def _error_message(e: ApiError) -> str:
@@ -144,6 +173,14 @@ class Sarvam:
     # --------------------------------------------------------------- STT (Saaras)
     def stt(self, audio: bytes, language_code: str | None = None, codec: str = "wav",
             mode: str = "transcribe") -> STTResult:
+        # Saaras REST accepts at most 30 s of audio: split longer WAVs at pauses and join the transcripts.
+        if codec == "wav" and (wav_duration(audio) or 0) > 28:
+            parts = [self.stt(seg, language_code, "wav", mode) for seg in split_wav_at_pauses(audio, 25.0)]
+            bad = next((p for p in parts if not p.ok), None)
+            if bad:
+                return bad
+            return STTResult(True, " ".join(p.transcript for p in parts), parts[0].language_code,
+                             sum(p.latency_s for p in parts))
         t0 = time.perf_counter()
         kwargs: dict[str, Any] = {"model": self.s.stt_model, "mode": mode}
         if language_code:
@@ -201,3 +238,58 @@ class Sarvam:
             return {"equivalent": bool(data.get("equivalent")), "issues": list(data.get("issues") or [])}
         except Exception as e:
             return {"equivalent": None, "issues": [f"judge failed: {type(e).__name__}: {e}"]}
+
+    PRISM_THRESHOLD = 0.9  # chosen on 22 hand-labelled pairs (results/*-judges): 22/22 correct
+
+    def verify(self, script: str, transcript: str, language_code: str) -> dict:
+        """Decide with Prism (calibrated probability); ask 105B to explain only when Prism says 'different'."""
+        p = self.judge_prism(script, transcript, language_code)
+        out = {"prism_p_same": p.get("p_same"), "judge_issues": []}
+        if p.get("p_same") is None:  # Prism unavailable: fall back to the LLM judge
+            j = self.judge_equivalence(script, transcript, language_code)
+            out.update(judge_equivalent=j["equivalent"], judge_issues=j["issues"], judge="sarvam-105b (fallback)")
+            return out
+        out["judge_equivalent"] = p["p_same"] >= self.PRISM_THRESHOLD
+        out["judge"] = "sarvam-prism"
+        if not out["judge_equivalent"]:
+            out["judge_issues"] = self.judge_equivalence(script, transcript, language_code)["issues"]
+        return out
+
+    # ----------------------------------------------------- Sarvam Prism (decisions)
+    def judge_prism(self, script: str, transcript: str, language_code: str, question: dict | None = None,
+                    state: dict | None = None) -> dict:
+        """Calibrated judge: Sarvam Prism returns P(transcript says the same thing as the script)."""
+        state = state or {"language": language_code, "script_sent_to_tts": script, "transcript_of_audio": transcript}
+        questions = {"same": question} if question else {
+            "same": {
+                "type": "noul",
+                "instructions": (
+                    "A text-to-speech engine read the script aloud and a speech recogniser transcribed the audio. "
+                    "Did the audio say the same words as the script? Ignore differences that are only formatting: "
+                    "digits vs. numbers spoken in words (incl. lakh/crore), dates/times/currency in words, expanded "
+                    "abbreviations, punctuation, casing, transliteration between scripts. Count as NOT the same: "
+                    "missing, extra or wrong words; markup or tags read aloud; a word spelled out letter by letter; "
+                    "a wrong number, unit or quantity."),
+                "criteria": {"true": "Same words; only formatting differs",
+                             "false": "Words or meaning differ (missing, extra, wrong, markup spoken, spelled out)"},
+            }
+        }
+        headers = {"api-subscription-key": self.s.api_key, "Content-Type": "application/json"}
+        for attempt in range(self.max_retries + 1):
+            try:
+                r = httpx.post("https://api.sarvam.ai/v2/systemone", headers=headers, timeout=60,
+                               json={"model": "sarvam-prism", "state": state, "questions": questions})
+                if r.status_code in (429, 502, 503) and attempt < self.max_retries:
+                    time.sleep(2 ** attempt)
+                    continue
+                if r.status_code != 200:
+                    return {"p_same": None, "error": f"HTTP {r.status_code}: {r.text[:150]}"}
+                j = r.json()
+                return {"p_same": j["answers"]["same"]["noul"],
+                        "input_tokens": j.get("usage", {}).get("input_tokens")}
+            except Exception as e:
+                if attempt < self.max_retries:
+                    time.sleep(2 ** attempt)
+                    continue
+                return {"p_same": None, "error": f"{type(e).__name__}: {e}"}
+        raise AssertionError("unreachable")

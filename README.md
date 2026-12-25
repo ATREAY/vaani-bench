@@ -16,8 +16,9 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
      │                               latency, RTF,            CER / WER vs. script,
      │                               duration, warnings       missing words, tags read aloud
      │                                                                │
-     └──────────────► if CER is high: Sarvam 105B judge ◄─────────────┘
-                      (is "₹1,24,500" == "one lakh twenty four thousand…"?)
+     └────────► if CER > 0.05: Sarvam Prism decides P(same) ◄────────┘
+                (is "₹1,24,500" == "one lakh twenty four thousand…"?)
+                 if P(same) < 0.9: Sarvam 105B explains what differs
                                          │
                                          ▼
                               flags ──► Markdown report
@@ -25,9 +26,11 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
 
 * **Round-trip intelligibility**: every clip is transcribed by **Saaras** and compared with the script
   (character/word error rate, dropped words, tags spoken aloud).
-* **LLM judge**: character error rate can't tell a dropped word from "₹1,24,500" being read as
-  "one lakh twenty four thousand…". When it's high, **Sarvam 105B** decides whether the meaning really differs,
-  which removes false alarms.
+* **Two-stage judge**: character error rate can't tell a dropped word from "₹1,24,500" being read as
+  "one lakh twenty four thousand…". **Sarvam Prism** returns a calibrated probability that the transcript says
+  the same thing as the script (threshold 0.9); when it doesn't, **Sarvam 105B** writes a short explanation of
+  what differs. On 22 hand-labelled pairs, Prism scored 22/22 and 105B alone 19/22 (105B accepted a
+  letter-by-letter URL, a spoken unknown tag and a misread unit). Run it with `uv run python -m vaanibench.judges`.
 * **Baseline comparison**: the same cases can be run on a reference model to show what the new model improves.
 * **Behaviour vs. documentation**: each case states the documented outcome (e.g. 400 for invalid input) and
   the harness flags any difference.
@@ -37,7 +40,9 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
 |---|---|
 | Bulbul (latest TTS model) | model under test, REST + HTTP streaming |
 | Saaras | speech-to-text round trip |
-| Sarvam 105B | equivalence judge |
+| Sarvam Prism | judge: calibrated P(the audio says the script's words) |
+| Sarvam 105B | explains flagged differences; fallback judge |
+| Token Factory | serves Sarvam 105B and Sarvam Prism (`/v2/chat/completions`, `/v2/systemone`) |
 
 ## Test suite (`core`, 78 cases)
 

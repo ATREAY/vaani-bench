@@ -20,6 +20,7 @@ from .config import ROOT
 from .suites import SUITES, Case
 
 CER_FLAG = 0.20  # above this, the audio probably doesn't say what the script says
+JUDGE_CER = 0.05  # above this, ask the judges (Prism is cheap, so check even small differences)
 
 
 def redact(text: str, model: str) -> str:
@@ -74,11 +75,10 @@ def evaluate(sv: Sarvam, case: Case, model: str, audio_dir: Path, label: str) ->
                 "extra_words": diff["extra"],
                 "tag_leaks": metrics.spoken_tag_leak(case.text, st.transcript),
             })
-            # CER can't tell "₹1,24,500" from "one lakh twenty four thousand..." — ask the LLM judge.
-            if row["cer"] > CER_FLAG:
-                j = sv.judge_equivalence(case.text, st.transcript, case.language_code)
-                row["judge_equivalent"] = j["equivalent"]
-                row["judge_issues"] = j["issues"]
+            # CER can't tell "₹1,24,500" from "one lakh twenty four thousand..." — Sarvam Prism decides
+            # (calibrated P(same)); Sarvam 105B explains what differs when Prism says it isn't the same.
+            if row["cer"] > JUDGE_CER:
+                row.update(sv.verify(case.text, st.transcript, case.language_code))
         else:
             row["stt_error"] = st.error
     return row
@@ -88,9 +88,14 @@ def flags_for(row: dict) -> list[str]:
     f = []
     if not row["status_ok"]:
         f.append(f"status {row['status']} (expected {row['expected_status']})")
-    if row.get("cer") is not None and row["cer"] > CER_FLAG and row.get("judge_equivalent") is not True:
+    cer, verdict = row.get("cer"), row.get("judge_equivalent")
+    judged_wrong = cer is not None and cer > JUDGE_CER and verdict is False
+    unjudged_high = cer is not None and cer > CER_FLAG and verdict is None
+    if judged_wrong or unjudged_high:
         issues = "; ".join(row.get("judge_issues") or [])[:200]
-        f.append(f"content mismatch (CER {row['cer']:.2f}){': ' + issues if issues else ''}")
+        p = row.get("prism_p_same")
+        f.append(f"content mismatch (CER {row['cer']:.2f}{f', Prism P(same) {p:.2f}' if p is not None else ''})"
+                 f"{': ' + issues if issues else ''}")
     if row.get("tag_leaks"):
         f.append(f"tag spoken aloud: {', '.join(row['tag_leaks'])}")
     if row.get("warnings"):
