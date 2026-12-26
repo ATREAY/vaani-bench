@@ -75,3 +75,49 @@ pronunciation dictionaries and on tags in more languages.
 | 20 | Error messages | The malformed-JSON error gives a bare character offset with no context |
 | 21 | Docs | Omitting `language_code` works (auto-detect) but is undocumented and triggers a quality-check warning |
 | 22 | Speech-to-text | With a mismatched `language_code`, Saaras "transcribe" mode silently **translates** instead of transcribing |
+
+## 2026-12-25 — Background and deep studies
+
+### What passed
+- **Long-form audio:** stories of 790–1,047 characters split into chunks stay word-perfect, and the voice
+  stays consistent across chunks (loudness drift ≤ 0.3 dB, pitch drift ≤ 2.3%).
+- **Streaming is about 8–10× faster than real time:** 23.6 s of audio arrives in 2.4 s, and a player never needs to buffer ahead.
+- **High sample rates are genuinely wide-band:** 48 kHz output carries energy right up to 24 kHz.
+- **Cancelled streams free their concurrency slot immediately.**
+- **Numbers, dates, times and percentages** are read correctly in 8 Indian languages, including lakh-format amounts.
+- **Expressive tags still work at extreme pace:** sound tags scale with pace, and shout/whisper are preserved.
+
+### New issues reported to the team (details private)
+| # | Area | Type |
+|---|---|---|
+| 23 | Localisation | The currency symbol is read as the English word "rupees" in several languages, not the native word |
+| 24 | Text normalisation | A hyphenated alphanumeric code (e.g. a seat number) is merged, which changes its meaning |
+| 25 | Text normalisation | A unit slash ("mg/day") is read as "by", and a numeric range dash ("7–10") is dropped |
+| 26 | Prosody | English yes/no questions without inversion get little or no rising intonation (Hindi/Bengali do rise) |
+| 27 | Prosody | Very short replies in some languages have long trailing silence (up to ~1.5 s) |
+| 28 | Prosody | A one-word question is spoken as a statement |
+| 29 | Rate limiting | Two different 429 causes share one error code; only the message text tells them apart |
+| 30 | Docs | The enforced per-minute limit is higher than documented |
+| 31 | Latency | Time to first audio when streaming grows for longer inputs (worst case ~1.9 s) |
+
+## 2026-12-25 — Coverage matrix, tag placement, more normalisation, judge study
+
+### What passed
+- **Voice × language matrix:** 8 voices × 11 languages, all 88 combinations word-perfect.
+- **Emotion switching mid-sentence** works, and tag parsing is lenient (`<HAPPY>`, `< happy >`, `[ LAUGH ]`).
+- **Romanised Indian-language text** (Hinglish etc. in Latin script) is read well (CER ≤ 0.06).
+- **Crore amounts, °C, Roman numerals and km/h** are read correctly.
+
+### Judge study
+Sarvam Prism vs. Sarvam 105B on 22 hand-labelled (script, transcript) pairs, half equivalent and half real errors:
+Prism 22/22 at P(same) ≥ 0.9, 105B 19/22. Prism is now the deciding judge in the harness (the threshold was chosen
+on this same set, so a larger held-out set is still needed).
+
+### New issues reported to the team (details private)
+| # | Area | Type |
+|---|---|---|
+| 32 | Text normalisation | Unicode fraction characters are silently dropped |
+| 33 | Tags | A sound tag placed inside a word breaks the word, with no warning |
+| 34 | Tags | A dangling emotion tag at the end of the text is silently ignored (other tag problems do warn) |
+| 35 | Pronunciation | A common English word at sentence start is consistently misheard on round trip |
+| 36 | Text normalisation | An Indian honorific abbreviation expands inconsistently |

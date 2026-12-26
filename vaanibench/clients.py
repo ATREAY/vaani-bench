@@ -1,5 +1,5 @@
-"""Thin, instrumented wrappers around the Sarvam SDK: TTS (Bulbul), STT (Saaras), judges (Sarvam Prism and
-Sarvam 105B, both served by Token Factory).
+"""Thin, instrumented wrappers around the Sarvam SDK: TTS (Bulbul), STT (Saaras, Dictate) and judges (Sarvam
+Prism and Sarvam 105B, both served by Token Factory).
 
 Every call returns a result object with timing and the raw error (status + message) instead of
 raising, because for a test harness the *failure* is data too.
@@ -239,10 +239,29 @@ class Sarvam:
         except Exception as e:
             return {"equivalent": None, "issues": [f"judge failed: {type(e).__name__}: {e}"]}
 
+    # ----------------------------------------------------- Dictate (second, independent listener)
+    def dictate(self, audio: bytes, language_code: str) -> dict:
+        """Verbatim transcript from Sarvam Dictate (no clean-up), used to double-check Saaras.
+
+        Two different listeners agreeing that the audio says something else is much stronger evidence of a TTS
+        problem than one ASR model's transcript; when they disagree, the error is more likely the listener's."""
+        lang = {"od-IN": "or-IN"}.get(language_code, language_code)  # Dictate uses or-IN for Odia
+        try:
+            r = self.client.dictate.transcribe(file=("clip.wav", audio, "audio/wav"), language_code=lang,
+                                               mode="verbatim", style={"preset": "none"})
+            return {"transcript": r.transcript or r.text or "", "request_id": r.request_id}
+        except ApiError as e:
+            return {"transcript": None, "error": _error_message(e)[:200]}
+        except Exception as e:
+            return {"transcript": None, "error": f"{type(e).__name__}: {e}"[:200]}
+
     PRISM_THRESHOLD = 0.9  # chosen on 22 hand-labelled pairs (results/*-judges): 22/22 correct
 
-    def verify(self, script: str, transcript: str, language_code: str) -> dict:
-        """Decide with Prism (calibrated probability); ask 105B to explain only when Prism says 'different'."""
+    def verify(self, script: str, transcript: str, language_code: str, audio: bytes | None = None) -> dict:
+        """Decide with Prism (calibrated probability); ask 105B to explain only when Prism says 'different'.
+
+        With `audio`, a Prism "different" verdict is double-checked by a second listener (Sarvam Dictate):
+        `second_listener_agrees` is True when Dictate also hears something different from the script."""
         p = self.judge_prism(script, transcript, language_code)
         out = {"prism_p_same": p.get("p_same"), "judge_issues": []}
         if p.get("p_same") is None:  # Prism unavailable: fall back to the LLM judge
@@ -253,6 +272,16 @@ class Sarvam:
         out["judge"] = "sarvam-prism"
         if not out["judge_equivalent"]:
             out["judge_issues"] = self.judge_equivalence(script, transcript, language_code)["issues"]
+            if audio is not None:
+                d = self.dictate(audio, language_code)
+                out["dictate_transcript"] = d.get("transcript")
+                if d.get("transcript"):
+                    p2 = self.judge_prism(script, d["transcript"], language_code).get("p_same")
+                    out["dictate_p_same"] = p2
+                    if p2 is not None:
+                        out["second_listener_agrees"] = p2 < self.PRISM_THRESHOLD
+                else:
+                    out["dictate_error"] = d.get("error")
         return out
 
     # ----------------------------------------------------- Sarvam Prism (decisions)

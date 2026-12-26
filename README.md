@@ -19,6 +19,7 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
      └────────► if CER > 0.05: Sarvam Prism decides P(same) ◄────────┘
                 (is "₹1,24,500" == "one lakh twenty four thousand…"?)
                  if P(same) < 0.9: Sarvam 105B explains what differs
+                                   and Sarvam Dictate listens again
                                          │
                                          ▼
                               flags ──► Markdown report
@@ -39,7 +40,8 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
 | Product | Role |
 |---|---|
 | Bulbul (latest TTS model) | model under test, REST + HTTP streaming |
-| Saaras | speech-to-text round trip |
+| Saaras | listener #1: speech-to-text round trip for every clip |
+| Dictate | listener #2: independent verbatim transcript; a mismatch is only confirmed when both listeners agree |
 | Sarvam Prism | judge: calibrated P(the audio says the script's words) |
 | Sarvam 105B | explains flagged differences; fallback judge |
 | Token Factory | serves Sarvam 105B and Sarvam Prism (`/v2/chat/completions`, `/v2/systemone`) |
@@ -89,6 +91,22 @@ times, and a change only counts if it's larger than the model's own run-to-run v
 Each run writes `results/<run-id>/` with `report.md`, `results.jsonl` and all audio. Findings so far are in
 [FINDINGS.md](FINDINGS.md).
 Model IDs are kept out of results (error messages are redacted), so reports can be shared.
+
+### Two-listener confirmation
+
+`uv run python -m vaanibench.listeners [results/<run>]` re-transcribes suspicious clips with **Saaras** and
+**Dictate** and asks Prism about each transcript. "Both different" is a confirmed TTS problem; "split" means one
+speech recogniser misheard, so check by ear. In the main runner, every clip Prism flags is double-checked this way.
+
+## Live results
+
+**https://atreay.github.io/vaani-bench/** — coverage, pass rates and playable sample clips, generated from real runs
+by `uv run python -m vaanibench.site` (static files in `docs/`).
+
+## Languages
+
+Tested in all 11 supported languages: Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati,
+Punjabi, Odia and English.
 
 ## Status
 

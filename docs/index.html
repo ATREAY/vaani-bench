@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vaani-bench — beta testing Sarvam's latest TTS model</title>
+<style>
+:root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6a66; --line:#e3e0d8; --card:#ffffff; --accent:#2d5bd7; --ok:#1f7a4d; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#ecebe8; --muted:#a19f9a; --line:#2c2c2a; --card:#1e1e1d; --accent:#7ea2ff; --ok:#5fc48f; } }
+* { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--fg);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali",sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:40px 20px 80px }
+h1 { font-size:2.2rem; margin:0 0 6px } h2 { margin:48px 0 12px; font-size:1.35rem }
+.lede { color:var(--muted); max-width:760px; margin:0 } a { color:var(--accent) }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:28px }
+.kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px }
+.kpi .big { font-size:1.6rem; font-weight:650; font-variant-numeric:tabular-nums } .kpi .small { color:var(--muted); font-size:.88rem }
+.pipe { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 }
+.step { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:.92rem }
+.step b { display:block } .arrow { color:var(--muted) }
+table { border-collapse:collapse; width:100%; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden }
+th,td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); font-size:.95rem } th { color:var(--muted); font-weight:600 }
+.num { text-align:right; font-variant-numeric:tabular-nums }
+.two { display:grid; grid-template-columns:2fr 1fr; gap:16px } @media (max-width:760px) { .two { grid-template-columns:1fr } }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 16px }
+.chip { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; font-size:.9rem }
+.chip.on { border-color:var(--accent); color:var(--accent) }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px }
+.card header { display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted) }
+.card .script { font-size:1.05rem; margin:10px 0 } .card audio { width:100% }
+.card .heard { font-size:.9rem; margin:10px 0 2px } .card .heard span { color:var(--muted) } .card .meta { color:var(--muted); font-size:.82rem; margin:0 }
+.note { color:var(--muted); font-size:.9rem } footer { margin-top:56px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:16px }
+</style></head><body><main>
+<h1>vaani-bench</h1>
+<p class="lede">An automated beta-testing harness for <b>Sarvam's latest text-to-speech model</b>, built for the
+Sarvam Year-End Hackathon (Beta Testers track). It makes the model speak, listens back with two independent Sarvam
+speech models, and scores every clip, so problems are found and reproduced without listening to hundreds of clips.
+<a href="https://github.com/ATREAY/vaani-bench">Code on GitHub</a>.</p>
+<section class="kpis"><div class="kpi"><div class="big">222/224</div><div class="small">voices work</div></div><div class="kpi"><div class="big">11</div><div class="small">languages</div></div><div class="kpi"><div class="big">88/88</div><div class="small">voice × language cells word-perfect</div></div><div class="kpi"><div class="big">75/78</div><div class="small">core cases behave as documented</div></div><div class="kpi"><div class="big">0.31 s</div><div class="small">median time to first audio (stream)</div></div><div class="kpi"><div class="big">0.98 s</div><div class="small">median full response (REST)</div></div></section>
+
+<h2>How it works</h2>
+<div class="pipe">
+  <div class="step"><b>Test case</b>78 targeted cases + experiments</div><span class="arrow">→</span>
+  <div class="step"><b>Bulbul</b>latest TTS model speaks</div><span class="arrow">→</span>
+  <div class="step"><b>Saaras + Dictate</b>two listeners transcribe</div><span class="arrow">→</span>
+  <div class="step"><b>Sarvam Prism</b>P(same words / same facts)</div><span class="arrow">→</span>
+  <div class="step"><b>Sarvam 105B</b>explains and triages</div><span class="arrow">→</span>
+  <div class="step"><b>Report</b>audio, transcripts, request IDs</div>
+</div>
+<p class="note">A clip only counts as wrong when both listeners hear something different from the script, so a
+speech recogniser's own mistake is not blamed on the voice.</p>
+
+<h2>Listen</h2>
+<p class="note">Real output of the model under test, with what the speech recogniser heard back. CER is the character error rate between script and transcript (digits vs words count as differences).</p>
+<div class="chips"><button class="chip on" data-g="all">All</button><button class="chip" data-g="Languages">Languages</button><button class="chip" data-g="Emotion tags">Emotion tags</button><button class="chip" data-g="Sound tags">Sound tags</button><button class="chip" data-g="Code-mixing">Code-mixing</button><button class="chip" data-g="Numbers">Numbers</button></div>
+<section class="cards">
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Hindi</span></header>
+        <p class="script" lang="hi">आज मौसम बहुत सुहाना है, चलो पार्क में टहलने चलते हैं।</p>
+        <audio controls preload="none" src="audio/lang-hi-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> आज मौसम बहुत सुहाना है, चलो पार्क में टहलने चलते हैं।</p>
+        <p class="meta">CER 0.0 · 3.92 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Bengali</span></header>
+        <p class="script" lang="be">আজ আবহাওয়া খুব সুন্দর, চলো পার্কে হাঁটতে যাই।</p>
+        <audio controls preload="none" src="audio/lang-bn-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> আজ আবহাওয়া খুব সুন্দর, চলো পার্কে হাঁটতে যাই।</p>
+        <p class="meta">CER 0.0 · 3.52 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Tamil</span></header>
+        <p class="script" lang="ta">இன்று வானிலை மிகவும் இனிமையாக இருக்கிறது, பூங்காவில் நடக்கலாம்.</p>
+        <audio controls preload="none" src="audio/lang-ta-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> இன்று வானிலை மிகவும் இனிமையாக இருக்கிறது. பூங்காவில் நடக்கலாம்.</p>
+        <p class="meta">CER 0.0 · 4.56 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Telugu</span></header>
+        <p class="script" lang="te">ఈ రోజు వాతావరణం చాలా బాగుంది, పార్కులో నడుద్దాం.</p>
+        <audio controls preload="none" src="audio/lang-te-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> ఈరోజు వాతావరణం చాలా బాగుంది. పార్కులో నడుద్దాం.</p>
+        <p class="meta">CER 0.0 · 4.24 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Kannada</span></header>
+        <p class="script" lang="ka">ಇಂದು ಹವಾಮಾನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ, ಉದ್ಯಾನದಲ್ಲಿ ನಡೆಯೋಣ.</p>
+        <audio controls preload="none" src="audio/lang-kn-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> ಇಂದು ಹವಾಮಾನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ. ಉದ್ಯಾನದಲ್ಲಿ ನಡೆಯೋಣ.</p>
+        <p class="meta">CER 0.0 · 4.88 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Malayalam</span></header>
+        <p class="script" lang="ma">ഇന്ന് കാലാവസ്ഥ വളരെ നല്ലതാണ്, നമുക്ക് പാർക്കിൽ നടക്കാം.</p>
+        <audio controls preload="none" src="audio/lang-ml-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> ഇന്ന് കാലാവസ്ഥ വളരെ നല്ലതാണ്. നമുക്ക് പാർക്കിൽ നടക്കാം.</p>
+        <p class="meta">CER 0.0 · 3.76 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Marathi</span></header>
+        <p class="script" lang="ma">आज हवामान खूप छान आहे, चला बागेत फिरायला जाऊया.</p>
+        <audio controls preload="none" src="audio/lang-mr-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> आज हवामान खूप छान आहे, चला बागेत फिरायला जाऊया।</p>
+        <p class="meta">CER 0.0 · 3.6 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Gujarati</span></header>
+        <p class="script" lang="gu">આજે હવામાન ખૂબ સરસ છે, ચાલો બગીચામાં ફરવા જઈએ.</p>
+        <audio controls preload="none" src="audio/lang-gu-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> આજે હવામાન ખૂબ સરસ છે. ચાલો બગીચામાં ફરવા જઈએ.</p>
+        <p class="meta">CER 0.0 · 3.76 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Punjabi</span></header>
+        <p class="script" lang="pu">ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਸੋਹਣਾ ਹੈ, ਚਲੋ ਪਾਰਕ ਵਿੱਚ ਸੈਰ ਕਰੀਏ।</p>
+        <audio controls preload="none" src="audio/lang-pa-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਸੋਹਣਾ ਹੈ। ਚਲੋ ਪਾਰਕ ਵਿੱਚ ਸੈਰ ਕਰੀਏ।</p>
+        <p class="meta">CER 0.0 · 3.92 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">Odia</span></header>
+        <p class="script" lang="od">ଆଜି ପାଣିପାଗ ବହୁତ ସୁନ୍ଦର, ଚାଲ ପାର୍କରେ ବୁଲିବା।</p>
+        <audio controls preload="none" src="audio/lang-od-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> ଆଜି ପାଣିପାଗ ବହୁତ ସୁନ୍ଦର, ଚାଲ ପାର୍କରେ ବୁଲିବା।</p>
+        <p class="meta">CER 0.0 · 3.6 s</p>
+      </article>
+      <article class="card" data-g="Languages">
+        <header><span class="tag">Languages</span><span class="lang">English</span></header>
+        <p class="script" lang="en">The monsoon arrived early this year, and the streets of Mumbai were flooded by noon.</p>
+        <audio controls preload="none" src="audio/lang-en-IN.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> The monsoon arrived early this year, and the streets of Mumbai were flooded by noon.</p>
+        <p class="meta">CER 0.0 · 5.84 s</p>
+      </article>
+      <article class="card" data-g="Emotion tags">
+        <header><span class="tag">Emotion tags</span><span class="lang">Hindi</span></header>
+        <p class="script" lang="hi">&lt;happy&gt;मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <audio controls preload="none" src="audio/emo-hi-happy.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <p class="meta">CER 0.0 · 2.72 s</p>
+      </article>
+      <article class="card" data-g="Emotion tags">
+        <header><span class="tag">Emotion tags</span><span class="lang">Hindi</span></header>
+        <p class="script" lang="hi">&lt;sad&gt;मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <audio controls preload="none" src="audio/emo-hi-sad.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <p class="meta">CER 0.0 · 3.12 s</p>
+      </article>
+      <article class="card" data-g="Emotion tags">
+        <header><span class="tag">Emotion tags</span><span class="lang">English</span></header>
+        <p class="script" lang="en">&lt;whisper&gt;I can&#x27;t believe you actually did that, after everything we talked about.</p>
+        <audio controls preload="none" src="audio/emo-en-whisper.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> I cannot believe you actually did that after everything we talked about.</p>
+        <p class="meta">CER 0.034 · 6.32 s</p>
+      </article>
+      <article class="card" data-g="Emotion tags">
+        <header><span class="tag">Emotion tags</span><span class="lang">English</span></header>
+        <p class="script" lang="en">&lt;shout&gt;I can&#x27;t believe you actually did that, after everything we talked about.</p>
+        <audio controls preload="none" src="audio/emo-en-shout.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> I cannot believe you actually did that after everything we talked about.</p>
+        <p class="meta">CER 0.034 · 4.96 s</p>
+      </article>
+      <article class="card" data-g="Emotion tags">
+        <header><span class="tag">Emotion tags</span><span class="lang">English</span></header>
+        <p class="script" lang="en">&lt;fear&gt;I can&#x27;t believe you actually did that, after everything we talked about.</p>
+        <audio controls preload="none" src="audio/emo-en-fear.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> I cannot believe you actually did that after everything we talked about.</p>
+        <p class="meta">CER 0.034 · 5.04 s</p>
+      </article>
+      <article class="card" data-g="Sound tags">
+        <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
+        <p class="script" lang="en">Well, that was unexpected. [LAUGH] Let&#x27;s try that again.</p>
+        <audio controls preload="none" src="audio/snd-en-laugh.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="meta">CER 0.0 · 4.88 s</p>
+      </article>
+      <article class="card" data-g="Sound tags">
+        <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
+        <p class="script" lang="en">Well, that was unexpected. [SIGH] Let&#x27;s try that again.</p>
+        <audio controls preload="none" src="audio/snd-en-sigh.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="meta">CER 0.0 · 6.24 s</p>
+      </article>
+      <article class="card" data-g="Sound tags">
+        <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
+        <p class="script" lang="en">Well, that was unexpected. [CRY] Let&#x27;s try that again.</p>
+        <audio controls preload="none" src="audio/snd-en-cry.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="meta">CER 0.0 · 7.2 s</p>
+      </article>
+      <article class="card" data-g="Sound tags">
+        <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
+        <p class="script" lang="en">Well, that was unexpected. [COUGH] Let&#x27;s try that again.</p>
+        <audio controls preload="none" src="audio/snd-en-cough.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="meta">CER 0.0 · 4.4 s</p>
+      </article>
+      <article class="card" data-g="Code-mixing">
+        <header><span class="tag">Code-mixing</span><span class="lang">Tamil</span></header>
+        <p class="script" lang="ta">இன்னைக்கு meeting cancel ஆயிடுச்சு, so நாம lunch போலாம்.</p>
+        <audio controls preload="none" src="audio/mix-tanglish.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> இன்னைக்கு மீட்டிங் கேன்சல் ஆயிடுச்சு. சோ நாம லஞ்ச் போலாம்.</p>
+        <p class="meta">CER 0.468 · 4.0 s</p>
+      </article>
+      <article class="card" data-g="Code-mixing">
+        <header><span class="tag">Code-mixing</span><span class="lang">Hindi</span></header>
+        <p class="script" lang="hi">अरे wow, तुमने तो पूरा project time पर finish कर दिया!</p>
+        <audio controls preload="none" src="audio/mix-hinglish-deva.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> अरे वाओ! तुमने तो पूरा प्रोजेक्ट टाइम पर फिनिश कर दिया।</p>
+        <p class="meta">CER 0.524 · 4.88 s</p>
+      </article>
+      <article class="card" data-g="Numbers">
+        <header><span class="tag">Numbers</span><span class="lang">Hindi</span></header>
+        <p class="script" lang="hi">आपके खाते से ₹2,350 कटे हैं, शेष राशि ₹15,000 है।</p>
+        <audio controls preload="none" src="audio/norm-money-hi.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> आपके खाते से ₹2350 कटे हैं। शेष राशि ₹15000 है।</p>
+        <p class="meta">CER 0.0 · 5.92 s</p>
+      </article>
+      <article class="card" data-g="Numbers">
+        <header><span class="tag">Numbers</span><span class="lang">English</span></header>
+        <p class="script" lang="en">Your appointment is on 24/12/2026 at 11:45 PM.</p>
+        <audio controls preload="none" src="audio/norm-date-time.mp3"></audio>
+        <p class="heard"><span>Heard back (Saaras):</span> Your appointment is on twenty-fourth December, twenty twenty-six at eleven forty-five p.m.</p>
+        <p class="meta">CER 1.429 · 6.96 s</p>
+      </article></section>
+
+<h2>Coverage</h2>
+<table><thead><tr><th>Core suite category</th><th class="num">Cases</th><th class="num">As documented</th><th class="num">Median CER</th></tr></thead><tbody><tr><td>Languages</td><td class='num'>11</td><td class='num'>11/11</td><td class='num'>0.000</td></tr><tr><td>Emotion tags</td><td class='num'>16</td><td class='num'>16/16</td><td class='num'>0.017</td></tr><tr><td>Sound tags</td><td class='num'>4</td><td class='num'>4/4</td><td class='num'>0.000</td></tr><tr><td>Tag robustness</td><td class='num'>8</td><td class='num'>6/8</td><td class='num'>0.000</td></tr><tr><td>Numbers, dates, abbreviations</td><td class='num'>8</td><td class='num'>8/8</td><td class='num'>0.173</td></tr><tr><td>Code-mixing</td><td class='num'>4</td><td class='num'>4/4</td><td class='num'>0.496</td></tr><tr><td>Length limits</td><td class='num'>4</td><td class='num'>4/4</td><td class='num'>0.000</td></tr><tr><td>Pace, pitch, loudness, formats</td><td class='num'>12</td><td class='num'>12/12</td><td class='num'>0.000</td></tr><tr><td>Error handling vs docs</td><td class='num'>8</td><td class='num'>6/8</td><td class='num'>0.000</td></tr><tr><td>Streaming</td><td class='num'>3</td><td class='num'>3/3</td><td class='num'>0.000</td></tr></tbody></table>
+<p class="note">On the same cases the current public model read expressive tags aloud as words in 16 cases; the new model handled every one.
+Beyond this suite: all voices swept, controlled tag and parameter experiments, long-form stitching, determinism,
+streaming, concurrency and rate limits, and contract probes against the documentation.</p>
+
+<h2>Findings</h2>
+<p>More than 40 issues, from documentation gaps to reproducible output errors, have been reported to the Sarvam team
+with request IDs and audio. The details stay private until the team has had a chance to act on them. A dated
+summary is in <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a>.</p>
+
+<footer>Built by Atreay Kukanur · Sarvam Year-End Hackathon 2026 · The model's ID is withheld at Sarvam's request; it is referred to as "Sarvam's latest TTS model".</footer>
+</main>
+<script>
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.card').forEach(c => c.style.display = (b.dataset.g === 'all' || c.dataset.g === b.dataset.g) ? '' : 'none');
+}));
+document.addEventListener('play', ev => document.querySelectorAll('audio').forEach(a => { if (a !== ev.target) a.pause(); }), true);
+</script>
+</body></html>

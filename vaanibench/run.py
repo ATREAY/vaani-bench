@@ -78,7 +78,7 @@ def evaluate(sv: Sarvam, case: Case, model: str, audio_dir: Path, label: str) ->
             # CER can't tell "₹1,24,500" from "one lakh twenty four thousand..." — Sarvam Prism decides
             # (calibrated P(same)); Sarvam 105B explains what differs when Prism says it isn't the same.
             if row["cer"] > JUDGE_CER:
-                row.update(sv.verify(case.text, st.transcript, case.language_code))
+                row.update(sv.verify(case.text, st.transcript, case.language_code, audio=r.audio if r.codec == "wav" else None))
         else:
             row["stt_error"] = st.error
     return row
@@ -91,7 +91,9 @@ def flags_for(row: dict) -> list[str]:
     cer, verdict = row.get("cer"), row.get("judge_equivalent")
     judged_wrong = cer is not None and cer > JUDGE_CER and verdict is False
     unjudged_high = cer is not None and cer > CER_FLAG and verdict is None
-    if judged_wrong or unjudged_high:
+    if judged_wrong and row.get("second_listener_agrees") is False:
+        f.append(f"listeners disagree (Saaras heard a difference, Dictate didn't): check by ear")
+    elif judged_wrong or unjudged_high:
         issues = "; ".join(row.get("judge_issues") or [])[:200]
         p = row.get("prism_p_same")
         f.append(f"content mismatch (CER {row['cer']:.2f}{f', Prism P(same) {p:.2f}' if p is not None else ''})"
