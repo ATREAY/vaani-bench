@@ -115,6 +115,22 @@ def build() -> Path:
     return DOCS / "index.html"
 
 
+def diff_html(script: str, heard: str) -> tuple[str, str]:
+    """Mark words that differ between the script (tags removed) and the transcript."""
+    import difflib
+    from .metrics import normalize, strip_tags
+    a, b = strip_tags(script).split(), (heard or "").split()
+    na, nb = [normalize(w) for w in a], [normalize(w) for w in b]
+    sa, sb = [], []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=na, b=nb, autojunk=False).get_opcodes():
+        if op == "equal":
+            sa += [html.escape(w) for w in a[i1:i2]]; sb += [html.escape(w) for w in b[j1:j2]]
+        else:
+            sa += [f'<del>{html.escape(w)}</del>' for w in a[i1:i2]]
+            sb += [f'<ins>{html.escape(w)}</ins>' for w in b[j1:j2]]
+    return " ".join(sa), " ".join(sb)
+
+
 def render(d: dict) -> str:
     e = html.escape
     kpis = "".join(f'<div class="kpi"><div class="big">{e(a)}</div><div class="small">{e(b)}</div></div>' for a, b in d["kpis"])
@@ -125,28 +141,39 @@ def render(d: dict) -> str:
     groups = list(dict.fromkeys(s["group"] for s in d["samples"]))
     chips = '<button class="chip on" data-g="all">All</button>' + "".join(
         f'<button class="chip" data-g="{e(g)}">{e(g)}</button>' for g in groups)
-    cards = "".join(f"""
+    def card(s: dict) -> str:
+        script_h, heard_h = diff_html(s["script"], s["heard"])
+        return f"""
       <article class="card" data-g="{e(s['group'])}">
         <header><span class="tag">{e(s['group'])}</span><span class="lang">{e(s['lang'])}</span></header>
-        <p class="script" lang="{e(s['lang'][:2].lower())}">{e(s['script'])}</p>
-        <audio controls preload="none" src="{e(s['src'])}"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> {e(s['heard'])}</p>
+        <p class="script">{script_h}</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="{e(s['src'])}"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> {heard_h}</p>
         <p class="meta">CER {s['cer'] if s['cer'] is not None else '–'} · {s['secs'] or ''} s</p>
-      </article>""" for s in d["samples"])
+      </article>"""
+    cards = "".join(card(s) for s in d["samples"])
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>vaani-bench — beta testing Sarvam's latest TTS model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root {{ --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6a66; --line:#e3e0d8; --card:#ffffff; --accent:#2d5bd7; --ok:#1f7a4d; }}
 @media (prefers-color-scheme: dark) {{ :root {{ --bg:#151515; --fg:#ecebe8; --muted:#a19f9a; --line:#2c2c2a; --card:#1e1e1d; --accent:#7ea2ff; --ok:#5fc48f; }} }}
 * {{ box-sizing:border-box }} body {{ margin:0; background:var(--bg); color:var(--fg);
   font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali",sans-serif; }}
 main {{ max-width:1100px; margin:0 auto; padding:40px 20px 80px }}
-h1 {{ font-size:2.2rem; margin:0 0 6px }} h2 {{ margin:48px 0 12px; font-size:1.35rem }}
+.hand, h1, h2, .kpi .big, .kpi .small, .chip, .card header, .step b, th, .card .lbl, .card .meta, footer {{ font-family:"Kalam","Noto Sans Devanagari",cursive }}
+h1 {{ font-size:3rem; margin:0 0 4px; font-weight:700; letter-spacing:.5px }}
+h1::after {{ content:""; display:block; width:190px; height:10px; margin-top:-6px;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='190' height='10'><path d='M2 7 C 40 2, 90 9, 130 4 S 180 6, 188 3' fill='none' stroke='%232d5bd7' stroke-width='3' stroke-linecap='round'/></svg>") no-repeat }}
+h2 {{ margin:48px 0 12px; font-size:1.7rem; font-weight:700 }}
 .lede {{ color:var(--muted); max-width:760px; margin:0 }} a {{ color:var(--accent) }}
 .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:28px }}
 .kpi {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px }}
-.kpi .big {{ font-size:1.6rem; font-weight:650; font-variant-numeric:tabular-nums }} .kpi .small {{ color:var(--muted); font-size:.88rem }}
+.kpi .big {{ font-size:2rem; font-weight:700 }} .kpi .small {{ color:var(--muted); font-size:.98rem; line-height:1.25 }}
+.kpi {{ transform:rotate(var(--r,0deg)) }} .kpi:nth-child(2n) {{ --r:.4deg }} .kpi:nth-child(3n) {{ --r:-.5deg }}
 .pipe {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 }}
 .step {{ background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:.92rem }}
 .step b {{ display:block }} .arrow {{ color:var(--muted) }}
@@ -161,7 +188,10 @@ th,td {{ text-align:left; padding:9px 12px; border-bottom:1px solid var(--line);
 .card {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px }}
 .card header {{ display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted) }}
 .card .script {{ font-size:1.05rem; margin:10px 0 }} .card audio {{ width:100% }}
-.card .heard {{ font-size:.9rem; margin:10px 0 2px }} .card .heard span {{ color:var(--muted) }} .card .meta {{ color:var(--muted); font-size:.82rem; margin:0 }}
+.card .heard {{ font-size:.92rem; margin:10px 0 2px }} .card .lbl {{ color:var(--muted) }} .card .meta {{ color:var(--muted); font-size:.92rem; margin:0 }}
+.card .wave {{ width:100%; height:44px; display:block; margin:2px 0 6px }}
+del {{ text-decoration:none; background:rgba(214,69,65,.16); border-bottom:2px solid #d64541; border-radius:3px; padding:0 2px }}
+ins {{ text-decoration:none; background:rgba(45,91,215,.14); border-bottom:2px solid var(--accent); border-radius:3px; padding:0 2px }}
 .note {{ color:var(--muted); font-size:.9rem }} footer {{ margin-top:56px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:16px }}
 </style></head><body><main>
 <h1>vaani-bench</h1>
@@ -184,7 +214,9 @@ speech models, and scores every clip, so problems are found and reproduced witho
 speech recogniser's own mistake is not blamed on the voice.</p>
 
 <h2>Listen</h2>
-<p class="note">Real output of the model under test, with what the speech recogniser heard back. CER is the character error rate between script and transcript (digits vs words count as differences).</p>
+<p class="note">Real output of the model under test, with what the speech recogniser heard back. Words that differ are
+marked: <del>in the script only</del> and <ins>heard only</ins> (digits vs. words count as differences too, so a mark
+is not always an error). CER is the character error rate between script and transcript.</p>
 <div class="chips">{chips}</div>
 <section class="cards">{cards}</section>
 
@@ -207,6 +239,27 @@ document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () =
   document.querySelectorAll('.card').forEach(c => c.style.display = (b.dataset.g === 'all' || c.dataset.g === b.dataset.g) ? '' : 'none');
 }}));
 document.addEventListener('play', ev => document.querySelectorAll('audio').forEach(a => {{ if (a !== ev.target) a.pause(); }}), true);
+let ctx = null; const wired = new WeakMap();
+function drawIdle(c) {{ const g = c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
+  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--line'); g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0,c.height/2); g.lineTo(c.width,c.height/2); g.stroke(); }}
+document.querySelectorAll('canvas.wave').forEach(drawIdle);
+document.querySelectorAll('audio').forEach(a => a.addEventListener('play', () => {{
+  const c = a.previousElementSibling; if (!c) return;
+  try {{
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+    if (!wired.has(a)) {{ const src = ctx.createMediaElementSource(a), an = ctx.createAnalyser(); an.fftSize = 1024;
+      src.connect(an); an.connect(ctx.destination); wired.set(a, an); }}
+  }} catch (e) {{ return; }}
+  const an = wired.get(a), buf = new Uint8Array(an.fftSize), g = c.getContext('2d');
+  const accent = getComputedStyle(document.body).getPropertyValue('--accent');
+  (function frame() {{
+    if (a.paused || a.ended) {{ drawIdle(c); return; }}
+    an.getByteTimeDomainData(buf); g.clearRect(0,0,c.width,c.height); g.strokeStyle = accent; g.lineWidth = 2.5;
+    g.beginPath(); for (let i = 0; i < buf.length; i++) {{ const x = i / buf.length * c.width, y = buf[i] / 255 * c.height;
+      i ? g.lineTo(x, y) : g.moveTo(x, y); }} g.stroke(); requestAnimationFrame(frame);
+  }})();
+}}));
 </script>
 </body></html>
 """

@@ -1,17 +1,24 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>vaani-bench — beta testing Sarvam's latest TTS model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6a66; --line:#e3e0d8; --card:#ffffff; --accent:#2d5bd7; --ok:#1f7a4d; }
 @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#ecebe8; --muted:#a19f9a; --line:#2c2c2a; --card:#1e1e1d; --accent:#7ea2ff; --ok:#5fc48f; } }
 * { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--fg);
   font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali",sans-serif; }
 main { max-width:1100px; margin:0 auto; padding:40px 20px 80px }
-h1 { font-size:2.2rem; margin:0 0 6px } h2 { margin:48px 0 12px; font-size:1.35rem }
+.hand, h1, h2, .kpi .big, .kpi .small, .chip, .card header, .step b, th, .card .lbl, .card .meta, footer { font-family:"Kalam","Noto Sans Devanagari",cursive }
+h1 { font-size:3rem; margin:0 0 4px; font-weight:700; letter-spacing:.5px }
+h1::after { content:""; display:block; width:190px; height:10px; margin-top:-6px;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='190' height='10'><path d='M2 7 C 40 2, 90 9, 130 4 S 180 6, 188 3' fill='none' stroke='%232d5bd7' stroke-width='3' stroke-linecap='round'/></svg>") no-repeat }
+h2 { margin:48px 0 12px; font-size:1.7rem; font-weight:700 }
 .lede { color:var(--muted); max-width:760px; margin:0 } a { color:var(--accent) }
 .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:28px }
 .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px }
-.kpi .big { font-size:1.6rem; font-weight:650; font-variant-numeric:tabular-nums } .kpi .small { color:var(--muted); font-size:.88rem }
+.kpi .big { font-size:2rem; font-weight:700 } .kpi .small { color:var(--muted); font-size:.98rem; line-height:1.25 }
+.kpi { transform:rotate(var(--r,0deg)) } .kpi:nth-child(2n) { --r:.4deg } .kpi:nth-child(3n) { --r:-.5deg }
 .pipe { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 }
 .step { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:.92rem }
 .step b { display:block } .arrow { color:var(--muted) }
@@ -26,7 +33,10 @@ th,td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); 
 .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px }
 .card header { display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted) }
 .card .script { font-size:1.05rem; margin:10px 0 } .card audio { width:100% }
-.card .heard { font-size:.9rem; margin:10px 0 2px } .card .heard span { color:var(--muted) } .card .meta { color:var(--muted); font-size:.82rem; margin:0 }
+.card .heard { font-size:.92rem; margin:10px 0 2px } .card .lbl { color:var(--muted) } .card .meta { color:var(--muted); font-size:.92rem; margin:0 }
+.card .wave { width:100%; height:44px; display:block; margin:2px 0 6px }
+del { text-decoration:none; background:rgba(214,69,65,.16); border-bottom:2px solid #d64541; border-radius:3px; padding:0 2px }
+ins { text-decoration:none; background:rgba(45,91,215,.14); border-bottom:2px solid var(--accent); border-radius:3px; padding:0 2px }
 .note { color:var(--muted); font-size:.9rem } footer { margin-top:56px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:16px }
 </style></head><body><main>
 <h1>vaani-bench</h1>
@@ -49,175 +59,201 @@ speech models, and scores every clip, so problems are found and reproduced witho
 speech recogniser's own mistake is not blamed on the voice.</p>
 
 <h2>Listen</h2>
-<p class="note">Real output of the model under test, with what the speech recogniser heard back. CER is the character error rate between script and transcript (digits vs words count as differences).</p>
+<p class="note">Real output of the model under test, with what the speech recogniser heard back. Words that differ are
+marked: <del>in the script only</del> and <ins>heard only</ins> (digits vs. words count as differences too, so a mark
+is not always an error). CER is the character error rate between script and transcript.</p>
 <div class="chips"><button class="chip on" data-g="all">All</button><button class="chip" data-g="Languages">Languages</button><button class="chip" data-g="Emotion tags">Emotion tags</button><button class="chip" data-g="Sound tags">Sound tags</button><button class="chip" data-g="Code-mixing">Code-mixing</button><button class="chip" data-g="Numbers">Numbers</button></div>
 <section class="cards">
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Hindi</span></header>
-        <p class="script" lang="hi">आज मौसम बहुत सुहाना है, चलो पार्क में टहलने चलते हैं।</p>
-        <audio controls preload="none" src="audio/lang-hi-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> आज मौसम बहुत सुहाना है, चलो पार्क में टहलने चलते हैं।</p>
+        <p class="script">आज मौसम बहुत सुहाना है, चलो पार्क में टहलने चलते हैं।</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-hi-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> आज मौसम बहुत सुहाना है, चलो पार्क में टहलने चलते हैं।</p>
         <p class="meta">CER 0.0 · 3.92 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Bengali</span></header>
-        <p class="script" lang="be">আজ আবহাওয়া খুব সুন্দর, চলো পার্কে হাঁটতে যাই।</p>
-        <audio controls preload="none" src="audio/lang-bn-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> আজ আবহাওয়া খুব সুন্দর, চলো পার্কে হাঁটতে যাই।</p>
+        <p class="script">আজ আবহাওয়া খুব সুন্দর, চলো পার্কে হাঁটতে যাই।</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-bn-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> আজ আবহাওয়া খুব সুন্দর, চলো পার্কে হাঁটতে যাই।</p>
         <p class="meta">CER 0.0 · 3.52 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Tamil</span></header>
-        <p class="script" lang="ta">இன்று வானிலை மிகவும் இனிமையாக இருக்கிறது, பூங்காவில் நடக்கலாம்.</p>
-        <audio controls preload="none" src="audio/lang-ta-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> இன்று வானிலை மிகவும் இனிமையாக இருக்கிறது. பூங்காவில் நடக்கலாம்.</p>
+        <p class="script">இன்று வானிலை மிகவும் இனிமையாக இருக்கிறது, பூங்காவில் நடக்கலாம்.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-ta-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> இன்று வானிலை மிகவும் இனிமையாக இருக்கிறது. பூங்காவில் நடக்கலாம்.</p>
         <p class="meta">CER 0.0 · 4.56 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Telugu</span></header>
-        <p class="script" lang="te">ఈ రోజు వాతావరణం చాలా బాగుంది, పార్కులో నడుద్దాం.</p>
-        <audio controls preload="none" src="audio/lang-te-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> ఈరోజు వాతావరణం చాలా బాగుంది. పార్కులో నడుద్దాం.</p>
+        <p class="script"><del>ఈ</del> <del>రోజు</del> వాతావరణం చాలా బాగుంది, పార్కులో నడుద్దాం.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-te-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> <ins>ఈరోజు</ins> వాతావరణం చాలా బాగుంది. పార్కులో నడుద్దాం.</p>
         <p class="meta">CER 0.0 · 4.24 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Kannada</span></header>
-        <p class="script" lang="ka">ಇಂದು ಹವಾಮಾನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ, ಉದ್ಯಾನದಲ್ಲಿ ನಡೆಯೋಣ.</p>
-        <audio controls preload="none" src="audio/lang-kn-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> ಇಂದು ಹವಾಮಾನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ. ಉದ್ಯಾನದಲ್ಲಿ ನಡೆಯೋಣ.</p>
+        <p class="script">ಇಂದು ಹವಾಮಾನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ, ಉದ್ಯಾನದಲ್ಲಿ ನಡೆಯೋಣ.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-kn-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> ಇಂದು ಹವಾಮಾನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ. ಉದ್ಯಾನದಲ್ಲಿ ನಡೆಯೋಣ.</p>
         <p class="meta">CER 0.0 · 4.88 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Malayalam</span></header>
-        <p class="script" lang="ma">ഇന്ന് കാലാവസ്ഥ വളരെ നല്ലതാണ്, നമുക്ക് പാർക്കിൽ നടക്കാം.</p>
-        <audio controls preload="none" src="audio/lang-ml-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> ഇന്ന് കാലാവസ്ഥ വളരെ നല്ലതാണ്. നമുക്ക് പാർക്കിൽ നടക്കാം.</p>
+        <p class="script">ഇന്ന് കാലാവസ്ഥ വളരെ നല്ലതാണ്, നമുക്ക് പാർക്കിൽ നടക്കാം.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-ml-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> ഇന്ന് കാലാവസ്ഥ വളരെ നല്ലതാണ്. നമുക്ക് പാർക്കിൽ നടക്കാം.</p>
         <p class="meta">CER 0.0 · 3.76 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Marathi</span></header>
-        <p class="script" lang="ma">आज हवामान खूप छान आहे, चला बागेत फिरायला जाऊया.</p>
-        <audio controls preload="none" src="audio/lang-mr-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> आज हवामान खूप छान आहे, चला बागेत फिरायला जाऊया।</p>
+        <p class="script">आज हवामान खूप छान आहे, चला बागेत फिरायला जाऊया.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-mr-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> आज हवामान खूप छान आहे, चला बागेत फिरायला जाऊया।</p>
         <p class="meta">CER 0.0 · 3.6 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Gujarati</span></header>
-        <p class="script" lang="gu">આજે હવામાન ખૂબ સરસ છે, ચાલો બગીચામાં ફરવા જઈએ.</p>
-        <audio controls preload="none" src="audio/lang-gu-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> આજે હવામાન ખૂબ સરસ છે. ચાલો બગીચામાં ફરવા જઈએ.</p>
+        <p class="script">આજે હવામાન ખૂબ સરસ છે, ચાલો બગીચામાં ફરવા જઈએ.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-gu-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> આજે હવામાન ખૂબ સરસ છે. ચાલો બગીચામાં ફરવા જઈએ.</p>
         <p class="meta">CER 0.0 · 3.76 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Punjabi</span></header>
-        <p class="script" lang="pu">ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਸੋਹਣਾ ਹੈ, ਚਲੋ ਪਾਰਕ ਵਿੱਚ ਸੈਰ ਕਰੀਏ।</p>
-        <audio controls preload="none" src="audio/lang-pa-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਸੋਹਣਾ ਹੈ। ਚਲੋ ਪਾਰਕ ਵਿੱਚ ਸੈਰ ਕਰੀਏ।</p>
+        <p class="script">ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਸੋਹਣਾ ਹੈ, ਚਲੋ ਪਾਰਕ ਵਿੱਚ ਸੈਰ ਕਰੀਏ।</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-pa-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਸੋਹਣਾ ਹੈ। ਚਲੋ ਪਾਰਕ ਵਿੱਚ ਸੈਰ ਕਰੀਏ।</p>
         <p class="meta">CER 0.0 · 3.92 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">Odia</span></header>
-        <p class="script" lang="od">ଆଜି ପାଣିପାଗ ବହୁତ ସୁନ୍ଦର, ଚାଲ ପାର୍କରେ ବୁଲିବା।</p>
-        <audio controls preload="none" src="audio/lang-od-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> ଆଜି ପାଣିପାଗ ବହୁତ ସୁନ୍ଦର, ଚାଲ ପାର୍କରେ ବୁଲିବା।</p>
+        <p class="script">ଆଜି ପାଣିପାଗ ବହୁତ ସୁନ୍ଦର, ଚାଲ ପାର୍କରେ ବୁଲିବା।</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-od-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> ଆଜି ପାଣିପାଗ ବହୁତ ସୁନ୍ଦର, ଚାଲ ପାର୍କରେ ବୁଲିବା।</p>
         <p class="meta">CER 0.0 · 3.6 s</p>
       </article>
       <article class="card" data-g="Languages">
         <header><span class="tag">Languages</span><span class="lang">English</span></header>
-        <p class="script" lang="en">The monsoon arrived early this year, and the streets of Mumbai were flooded by noon.</p>
-        <audio controls preload="none" src="audio/lang-en-IN.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> The monsoon arrived early this year, and the streets of Mumbai were flooded by noon.</p>
+        <p class="script">The monsoon arrived early this year, and the streets of Mumbai were flooded by noon.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/lang-en-IN.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> The monsoon arrived early this year, and the streets of Mumbai were flooded by noon.</p>
         <p class="meta">CER 0.0 · 5.84 s</p>
       </article>
       <article class="card" data-g="Emotion tags">
         <header><span class="tag">Emotion tags</span><span class="lang">Hindi</span></header>
-        <p class="script" lang="hi">&lt;happy&gt;मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
-        <audio controls preload="none" src="audio/emo-hi-happy.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <p class="script">मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/emo-hi-happy.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
         <p class="meta">CER 0.0 · 2.72 s</p>
       </article>
       <article class="card" data-g="Emotion tags">
         <header><span class="tag">Emotion tags</span><span class="lang">Hindi</span></header>
-        <p class="script" lang="hi">&lt;sad&gt;मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
-        <audio controls preload="none" src="audio/emo-hi-sad.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <p class="script">मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/emo-hi-sad.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> मुझे यकीन नहीं हो रहा कि तुमने सच में ऐसा किया।</p>
         <p class="meta">CER 0.0 · 3.12 s</p>
       </article>
       <article class="card" data-g="Emotion tags">
         <header><span class="tag">Emotion tags</span><span class="lang">English</span></header>
-        <p class="script" lang="en">&lt;whisper&gt;I can&#x27;t believe you actually did that, after everything we talked about.</p>
-        <audio controls preload="none" src="audio/emo-en-whisper.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> I cannot believe you actually did that after everything we talked about.</p>
+        <p class="script">I <del>can&#x27;t</del> believe you actually did that, after everything we talked about.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/emo-en-whisper.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> I <ins>cannot</ins> believe you actually did that after everything we talked about.</p>
         <p class="meta">CER 0.034 · 6.32 s</p>
       </article>
       <article class="card" data-g="Emotion tags">
         <header><span class="tag">Emotion tags</span><span class="lang">English</span></header>
-        <p class="script" lang="en">&lt;shout&gt;I can&#x27;t believe you actually did that, after everything we talked about.</p>
-        <audio controls preload="none" src="audio/emo-en-shout.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> I cannot believe you actually did that after everything we talked about.</p>
+        <p class="script">I <del>can&#x27;t</del> believe you actually did that, after everything we talked about.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/emo-en-shout.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> I <ins>cannot</ins> believe you actually did that after everything we talked about.</p>
         <p class="meta">CER 0.034 · 4.96 s</p>
       </article>
       <article class="card" data-g="Emotion tags">
         <header><span class="tag">Emotion tags</span><span class="lang">English</span></header>
-        <p class="script" lang="en">&lt;fear&gt;I can&#x27;t believe you actually did that, after everything we talked about.</p>
-        <audio controls preload="none" src="audio/emo-en-fear.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> I cannot believe you actually did that after everything we talked about.</p>
+        <p class="script">I <del>can&#x27;t</del> believe you actually did that, after everything we talked about.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/emo-en-fear.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> I <ins>cannot</ins> believe you actually did that after everything we talked about.</p>
         <p class="meta">CER 0.034 · 5.04 s</p>
       </article>
       <article class="card" data-g="Sound tags">
         <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
-        <p class="script" lang="en">Well, that was unexpected. [LAUGH] Let&#x27;s try that again.</p>
-        <audio controls preload="none" src="audio/snd-en-laugh.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="script">Well, that was unexpected. Let&#x27;s try that again.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/snd-en-laugh.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
         <p class="meta">CER 0.0 · 4.88 s</p>
       </article>
       <article class="card" data-g="Sound tags">
         <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
-        <p class="script" lang="en">Well, that was unexpected. [SIGH] Let&#x27;s try that again.</p>
-        <audio controls preload="none" src="audio/snd-en-sigh.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="script">Well, that was unexpected. Let&#x27;s try that again.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/snd-en-sigh.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
         <p class="meta">CER 0.0 · 6.24 s</p>
       </article>
       <article class="card" data-g="Sound tags">
         <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
-        <p class="script" lang="en">Well, that was unexpected. [CRY] Let&#x27;s try that again.</p>
-        <audio controls preload="none" src="audio/snd-en-cry.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="script">Well, that was unexpected. Let&#x27;s try that again.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/snd-en-cry.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
         <p class="meta">CER 0.0 · 7.2 s</p>
       </article>
       <article class="card" data-g="Sound tags">
         <header><span class="tag">Sound tags</span><span class="lang">English</span></header>
-        <p class="script" lang="en">Well, that was unexpected. [COUGH] Let&#x27;s try that again.</p>
-        <audio controls preload="none" src="audio/snd-en-cough.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
+        <p class="script">Well, that was unexpected. Let&#x27;s try that again.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/snd-en-cough.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> Well, that was unexpected. Let&#x27;s try that again.</p>
         <p class="meta">CER 0.0 · 4.4 s</p>
       </article>
       <article class="card" data-g="Code-mixing">
         <header><span class="tag">Code-mixing</span><span class="lang">Tamil</span></header>
-        <p class="script" lang="ta">இன்னைக்கு meeting cancel ஆயிடுச்சு, so நாம lunch போலாம்.</p>
-        <audio controls preload="none" src="audio/mix-tanglish.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> இன்னைக்கு மீட்டிங் கேன்சல் ஆயிடுச்சு. சோ நாம லஞ்ச் போலாம்.</p>
+        <p class="script">இன்னைக்கு <del>meeting</del> <del>cancel</del> ஆயிடுச்சு, <del>so</del> நாம <del>lunch</del> போலாம்.</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/mix-tanglish.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> இன்னைக்கு <ins>மீட்டிங்</ins> <ins>கேன்சல்</ins> ஆயிடுச்சு. <ins>சோ</ins> நாம <ins>லஞ்ச்</ins> போலாம்.</p>
         <p class="meta">CER 0.468 · 4.0 s</p>
       </article>
       <article class="card" data-g="Code-mixing">
         <header><span class="tag">Code-mixing</span><span class="lang">Hindi</span></header>
-        <p class="script" lang="hi">अरे wow, तुमने तो पूरा project time पर finish कर दिया!</p>
-        <audio controls preload="none" src="audio/mix-hinglish-deva.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> अरे वाओ! तुमने तो पूरा प्रोजेक्ट टाइम पर फिनिश कर दिया।</p>
+        <p class="script">अरे <del>wow,</del> तुमने तो पूरा <del>project</del> <del>time</del> पर <del>finish</del> कर दिया!</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/mix-hinglish-deva.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> अरे <ins>वाओ!</ins> तुमने तो पूरा <ins>प्रोजेक्ट</ins> <ins>टाइम</ins> पर <ins>फिनिश</ins> कर दिया।</p>
         <p class="meta">CER 0.524 · 4.88 s</p>
       </article>
       <article class="card" data-g="Numbers">
         <header><span class="tag">Numbers</span><span class="lang">Hindi</span></header>
-        <p class="script" lang="hi">आपके खाते से ₹2,350 कटे हैं, शेष राशि ₹15,000 है।</p>
-        <audio controls preload="none" src="audio/norm-money-hi.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> आपके खाते से ₹2350 कटे हैं। शेष राशि ₹15000 है।</p>
+        <p class="script">आपके खाते से <del>₹2,350</del> कटे हैं, शेष राशि <del>₹15,000</del> है।</p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/norm-money-hi.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> आपके खाते से <ins>₹2350</ins> कटे हैं। शेष राशि <ins>₹15000</ins> है।</p>
         <p class="meta">CER 0.0 · 5.92 s</p>
       </article>
       <article class="card" data-g="Numbers">
         <header><span class="tag">Numbers</span><span class="lang">English</span></header>
-        <p class="script" lang="en">Your appointment is on 24/12/2026 at 11:45 PM.</p>
-        <audio controls preload="none" src="audio/norm-date-time.mp3"></audio>
-        <p class="heard"><span>Heard back (Saaras):</span> Your appointment is on twenty-fourth December, twenty twenty-six at eleven forty-five p.m.</p>
+        <p class="script">Your appointment is on <del>24/12/2026</del> at <del>11:45</del> <del>PM.</del></p>
+        <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
+        <audio controls preload="none" crossorigin="anonymous" src="audio/norm-date-time.mp3"></audio>
+        <p class="heard"><span class="lbl">Heard back (Saaras):</span> Your appointment is on <ins>twenty-fourth</ins> <ins>December,</ins> <ins>twenty</ins> <ins>twenty-six</ins> at <ins>eleven</ins> <ins>forty-five</ins> <ins>p.m.</ins></p>
         <p class="meta">CER 1.429 · 6.96 s</p>
       </article></section>
 
@@ -240,5 +276,26 @@ document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () =
   document.querySelectorAll('.card').forEach(c => c.style.display = (b.dataset.g === 'all' || c.dataset.g === b.dataset.g) ? '' : 'none');
 }));
 document.addEventListener('play', ev => document.querySelectorAll('audio').forEach(a => { if (a !== ev.target) a.pause(); }), true);
+let ctx = null; const wired = new WeakMap();
+function drawIdle(c) { const g = c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
+  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--line'); g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0,c.height/2); g.lineTo(c.width,c.height/2); g.stroke(); }
+document.querySelectorAll('canvas.wave').forEach(drawIdle);
+document.querySelectorAll('audio').forEach(a => a.addEventListener('play', () => {
+  const c = a.previousElementSibling; if (!c) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+    if (!wired.has(a)) { const src = ctx.createMediaElementSource(a), an = ctx.createAnalyser(); an.fftSize = 1024;
+      src.connect(an); an.connect(ctx.destination); wired.set(a, an); }
+  } catch (e) { return; }
+  const an = wired.get(a), buf = new Uint8Array(an.fftSize), g = c.getContext('2d');
+  const accent = getComputedStyle(document.body).getPropertyValue('--accent');
+  (function frame() {
+    if (a.paused || a.ended) { drawIdle(c); return; }
+    an.getByteTimeDomainData(buf); g.clearRect(0,0,c.width,c.height); g.strokeStyle = accent; g.lineWidth = 2.5;
+    g.beginPath(); for (let i = 0; i < buf.length; i++) { const x = i / buf.length * c.width, y = buf[i] / 255 * c.height;
+      i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); requestAnimationFrame(frame);
+  })();
+}));
 </script>
 </body></html>
