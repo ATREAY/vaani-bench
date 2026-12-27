@@ -93,7 +93,8 @@ def build() -> Path:
         to_mp3(ROOT / r["audio_path"], dest)
         samples.append({"id": cid, "group": group, "lang": LANG_NAMES.get(c.language_code, c.language_code),
                         "script": c.text, "heard": r.get("transcript", ""), "cer": r.get("cer"),
-                        "secs": r.get("duration_s"), "src": f"audio/{cid}.mp3"})
+                        "secs": r.get("duration_s"), "src": f"audio/{cid}.mp3",
+                        "same": r.get("judge_equivalent"), "flags": r.get("flags") or []})
 
     data = {
         "kpis": [
@@ -139,26 +140,36 @@ def render(d: dict) -> str:
         f"<td class='num'>{'' if m is None else f'{m:.3f}'}</td></tr>" for n, t, o, m in d["categories"])
     xl = "".join(f"<tr><td>{e(k)}</td><td class='num'>{e(v)}</td></tr>" for k, v in d["crosslingual"].items())
     groups = list(dict.fromkeys(s["group"] for s in d["samples"]))
-    chips = '<button class="chip on" data-g="all">All</button>' + "".join(
-        f'<button class="chip" data-g="{e(g)}">{e(g)}</button>' for g in groups)
-    def verdict(cer) -> str:
+    chips = '<span class="chiplbl">Type:</span><button class="chip on" data-k="g" data-v="all">All</button>' + "".join(
+        f'<button class="chip" data-k="g" data-v="{e(g)}">{e(g)}</button>' for g in groups)
+    langs = list(dict.fromkeys(s["lang"] for s in d["samples"]))
+    chips += '<span class="chipbreak"></span><span class="chiplbl">Language:</span>' + "".join(
+        f'<button class="chip" data-k="lang" data-v="{e(l)}">{e(l)}</button>' for l in langs)
+    def verdict(s: dict) -> str:
+        cer = s.get("cer")
         if cer is None:
             return "–"
         if cer == 0:
-            return "✓ heard exactly as written"
-        return (f"{round(cer * 100)}% of letters differ (CER {cer}): often just digits written as words, "
-                "so check the marks")
+            return '<span class="v ok">✓ Heard exactly as written</span>'
+        if s.get("same") is True:
+            return ('<span class="v ok">✓ Same words, just written differently</span> (e.g. English words written in '
+                    'local letters, or digits written as words): not a mistake')
+        if s.get("same") is False or s.get("flags"):
+            return '<span class="v bad">✗ Real mistake</span>: the listeners heard something different'
+        if cer <= 0.05:
+            return '<span class="v ok">✓ Same words</span> (a tiny spelling difference, e.g. "can\'t" vs "cannot")'
+        return '<span class="v">≈ Small differences</span>: listen to judge for yourself'
 
     def card(s: dict) -> str:
         script_h, heard_h = diff_html(s["script"], s["heard"])
         return f"""
-      <article class="card" data-g="{e(s['group'])}">
+      <article class="card" data-g="{e(s['group'])}" data-lang="{e(s['lang'])}">
         <header><span class="tag">{e(s['group'])}</span><span class="lang">{e(s['lang'])}</span></header>
         <p class="script">{script_h}</p>
         <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
-        <audio controls preload="none" crossorigin="anonymous" src="{e(s['src'])}"></audio>
+        <audio controls preload="metadata" crossorigin="anonymous" src="{e(s['src'])}"></audio>
         <p class="heard"><span class="lbl">Heard back (Saaras):</span> {heard_h}</p>
-        <p class="meta">{verdict(s['cer'])} · {s['secs'] or ''} s</p>
+        <p class="meta">{verdict(s)} · {s['secs'] or ''} s</p>
       </article>"""
     cards = "".join(card(s) for s in d["samples"])
     return f"""<!doctype html>
@@ -200,8 +211,11 @@ th,td {{ text-align:left; padding:9px 12px; border-bottom:1px solid var(--line);
 .card .wave {{ width:100%; height:44px; display:block; margin:2px 0 6px }}
 del {{ text-decoration:none; background:rgba(214,69,65,.16); border-bottom:2px solid #d64541; border-radius:3px; padding:0 2px }}
 ins {{ text-decoration:none; background:rgba(45,91,215,.14); border-bottom:2px solid var(--accent); border-radius:3px; padding:0 2px }}
-.plain {{ background:#fffbe8; border:1px solid #efe2a8; border-radius:10px; padding:12px 16px; margin:16px 0; max-width:760px; line-height:1.5 }}
+.plain {{ background:#fff6d6; color:#222; border:1px solid #e6d48a; border-radius:10px; padding:12px 16px; margin:16px 0; max-width:760px; line-height:1.5 }}
 .gloss {{ margin:10px 0 0; max-width:760px }} .gloss summary {{ cursor:pointer; color:var(--accent); font-weight:600 }} .gloss li {{ margin:4px 0 }}
+@media (prefers-color-scheme: dark) {{ .plain {{ background:#3a3320; color:#f5eedb; border-color:#6b5c2a }} }}
+.legend {{ max-width:860px }} .example {{ border-left:4px solid #d64541; background:var(--card); padding:10px 14px; margin:12px 0; max-width:860px; border-radius:0 8px 8px 0 }}
+.chipbreak {{ flex-basis:100%; height:0 }} .chiplbl {{ align-self:center; font-weight:600; margin-right:6px; color:var(--muted) }} .v {{ font-weight:700 }} .v.ok {{ color:var(--ok) }} .v.bad {{ color:#d64541 }}
 .note {{ color:var(--muted); font-size:.9rem }} footer {{ margin-top:56px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:16px }}
 </style></head><body><main>
 <h1>vaani-bench</h1>
@@ -215,7 +229,7 @@ two other Sarvam AIs listen and write down what they heard. If what was heard do
 a possible bug. <b>Verdict so far:</b> the voice is clear and accurate in all 11 languages; the mistakes are mostly in
 how it reads symbols and abbreviations (money signs, units, "No."), and they've been passed to Sarvam.</div>
 <section class="kpis">{kpis}</section>
-<details class="gloss"><summary>What do these words mean?</summary>
+<details class="gloss" open><summary>What do these words mean?</summary>
 <ul>
 <li><b>TTS (text-to-speech)</b>: AI that reads text aloud. <b>Bulbul</b> is Sarvam's; the newest version is what's being tested.</li>
 <li><b>Beta</b>: a version given to testers before public release.</li>
@@ -239,9 +253,15 @@ how it reads symbols and abbreviations (money signs, units, "No."), and they've 
 the Instant Voice Cloning beta (Content Studio API), an autonomous bug hunter where Sarvam 105B plans new tests, and an auditor that re-runs every reported bug with three listeners so no finding rests on a single run.</p>
 
 <h2>Listen</h2>
-<p class="note">Real output of the model under test, with what the speech recogniser heard back. Words that differ are
-marked: <del>in the script only</del> and <ins>heard only</ins> (digits vs. words count as differences too, so a mark
-is not always an error). Press play to hear the voice; the line below each clip says whether it was heard exactly.</p>
+<p class="note">Real output of the new voice, with what the AI listener heard back.</p>
+<p class="legend"><b>How to read a card:</b> press ▶ to hear the voice. Under it is what the AI listener wrote down.
+<del>Red</del> = in the script but not heard. <ins>Blue</ins> = heard but not in the script. The last line tells you whether that
+is a <b>real mistake</b> or just the <b>same words written differently</b>.</p>
+<div class="example"><b>What a real mistake looks like:</b> asked to say <code>&lt;happy&gt;We won the match!&lt;/happy&gt;</code>
+(the tag means "say it happily"), the older public Sarvam voice read the tag out loud: <i>"less than happy greater than,
+we won the match"</i>. The new voice tested here says the sentence happily instead. Mistakes found in the new voice are
+listed in <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a>; the exact inputs stay
+private until Sarvam has fixed them.</div>
 <div class="chips">{chips}</div>
 <section class="cards">{cards}</section>
 
@@ -264,7 +284,8 @@ summary is in <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.
 <script>
 document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {{
   document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.card').forEach(c => c.style.display = (b.dataset.g === 'all' || c.dataset.g === b.dataset.g) ? '' : 'none');
+  document.querySelectorAll('.card').forEach(c => c.style.display =
+    (b.dataset.v === 'all' || c.dataset[b.dataset.k] === b.dataset.v) ? '' : 'none');
 }}));
 document.addEventListener('play', ev => document.querySelectorAll('audio').forEach(a => {{ if (a !== ev.target) a.pause(); }}), true);
 let ctx = null; const wired = new WeakMap();
