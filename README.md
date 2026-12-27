@@ -19,7 +19,6 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
      └────────► if CER > 0.05: Sarvam Prism decides P(same) ◄────────┘
                 (is "₹1,24,500" == "one lakh twenty four thousand…"?)
                  if P(same) < 0.9: Sarvam 105B explains what differs
-                                   and Sarvam Dictate listens again
                                          │
                                          ▼
                               flags ──► Markdown report
@@ -37,14 +36,19 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
   the harness flags any difference.
 
 ### Sarvam products used
-| Product | Role |
-|---|---|
-| Bulbul (latest TTS model) | model under test, REST + HTTP streaming |
-| Saaras | listener #1: speech-to-text round trip for every clip |
-| Dictate | listener #2: independent verbatim transcript; a mismatch is only confirmed when both listeners agree |
-| Sarvam Prism | judge: calibrated P(the audio says the script's words) |
-| Sarvam 105B | explains flagged differences; fallback judge |
-| Token Factory | serves Sarvam 105B and Sarvam Prism (`/v2/chat/completions`, `/v2/systemone`) |
+Every product has a job in the harness; none is called just to be listed.
+
+| Product | Role in vaani-bench | Where |
+|---|---|---|
+| **Bulbul** (latest TTS model) | model under test: REST, HTTP streaming, every voice, tag and parameter | `run.py`, `experiments.py`, … |
+| **Saaras** | listener #1: transcribes every clip for the round-trip check | `clients.stt` |
+| **Dictate** | listener #2: independent verbatim transcript; a mismatch is only "confirmed" when both listeners agree | `clients.dictate`, `listeners.py` |
+| **Sarvam Prism** | judge: calibrated P(same words) and P(same facts) | `clients.judge_prism*` |
+| **Sarvam 105B** | explains flagged differences | `clients.judge_equivalence` |
+| **Token Factory** | serves 105B and Prism (the `/v2` chat and decision endpoints) | `clients.chat`, `clients.judge_prism` |
+| **Sarvam Translate / Mayura** | generates the same test in 10 Indian languages and translates transcripts back to check meaning | `crosslingual.py` |
+| **Document AI** | parses printed notices (PDF) for the "read this notice aloud" test | `docread.py` |
+| **Content Studio** (Instant Voice Cloning API) | beta voice-cloning study: create voices, cross-lingual cloning, QC, streaming, watermark | `cloning.py` |
 
 ## Test suite (`core`, 78 cases)
 
@@ -92,23 +96,30 @@ Each run writes `results/<run-id>/` with `report.md`, `results.jsonl` and all au
 [FINDINGS.md](FINDINGS.md).
 Model IDs are kept out of results (error messages are redacted), so reports can be shared.
 
-### Two-listener confirmation
+### Voice cloning (beta)
 
-`uv run python -m vaanibench.listeners [results/<run>]` re-transcribes suspicious clips with **Saaras** and
-**Dictate** and asks Prism about each transcript. "Both different" is a confirmed TTS problem; "split" means one
-speech recogniser misheard, so check by ear. In the main runner, every clip Prism flags is double-checked this way.
+`uv run python -m vaanibench.cloning` tests Sarvam's Instant Voice Cloning beta end to end: voice creation and its
+quality checks, cross-lingual generation scored with Saaras + Prism, speaker pitch similarity, duration and pace controls,
+every documented validation error, QC latency, streaming, watermark detection and clean-up. Reference clips are stock
+TTS voices, not real people.
 
-## Live results
+### More studies
 
-**https://atreay.github.io/vaani-bench/** — coverage, pass rates and playable sample clips, generated from real runs
-by `uv run python -m vaanibench.site` (static files in `docs/`).
+| Command | What it checks |
+|---|---|
+| `python -m vaanibench.listeners` | re-checks suspicious clips with two independent listeners (Saaras + Dictate) |
+| `python -m vaanibench.crosslingual` | one test written once, translated into 10 Indian languages, spoken, heard and translated back; separates speech errors from translation errors |
+| `python -m vaanibench.docread` | printed notice (PDF) → Document AI → TTS → Saaras, each stage scored |
+| `python -m vaanibench.cloning` | Instant Voice Cloning beta, end to end |
+| `python -m vaanibench.cloning2` / `cloning3` / `cloning4` | cloning rounds 2–4: tags and normalisation on cloned voices, 7 more output languages, language auto-detect, reference formats, long text, duration controls, deletion |
+| `python -m vaanibench.extras` | documented "no effect" parameters, bitrate, WebSocket rejection |
 
 ## Languages
 
 Tested in all 11 supported languages: Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati,
-Punjabi, Odia and English.
+Punjabi, Odia and English (cross-lingual meaning check in the 10 Indian languages; cloned voices checked in 11 output languages).
 
 ## Status
 
-Work in progress during build week (Dec 25–30, 2026). Coming next: a story/audio-drama demo built on what the
-harness shows works well, wider voice coverage, and a published findings report.
+Work in progress during build week (Dec 25–30, 2026). Coming next: a single command for every study, a combined
+findings report, and more automated checks on the findings themselves.

@@ -10,3 +10,5 @@ __pycache__/
 *.pyc
 # raw run output (audio, large); publish curated reports separately
 results/
+# screen recordings
+*.mp4

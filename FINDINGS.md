@@ -35,7 +35,7 @@ records what was found and when.
 | 5 | Tags | Unknown sound tags are spoken aloud with no warning (unknown emotion tags *do* warn) |
 | 6 | Tags | SSML markup is spoken aloud as words, with no warning |
 | 7 | Text normalisation | URLs are spelled out letter by letter |
-| 8 | Rate limiting | An undocumented concurrency limit applies (429 "too many in flight"), much stricter for streaming |
+| 8 | Rate limiting | An undocumented concurrency limit applies (429 "too many in flight"): about 4 in-flight requests, with separate pools for REST and streaming |
 | 9 | Determinism | The same request gives durations varying up to ~±25% and there is no seed parameter |
 | 10 | Loudness | Gains above 1.0 are compressed (×2.5 gives ~+6 dB, not +8 dB) and peaks hit 0 dBFS |
 | 11 | SDK | The SDK's default chat method rejects a `reasoning_effort` value that its own types allow |
@@ -61,7 +61,7 @@ pronunciation dictionaries and on tags in more languages.
 - **Expressive tags** work in Tamil, Bengali, Telugu, Marathi and Kannada (CER 0.00, no tags spoken).
 - Authentication, malformed JSON, whitespace-only and emoji-only text, and out-of-range values all get clean errors.
 
-### New issues reported to the team (details private)
+### New issues found (details private)
 | # | Area | Type |
 |---|---|---|
 | 12 | Text normalisation | HTML entities are spoken literally (e.g. "and amp") |
@@ -87,7 +87,7 @@ pronunciation dictionaries and on tags in more languages.
 - **Numbers, dates, times and percentages** are read correctly in 8 Indian languages, including lakh-format amounts.
 - **Expressive tags still work at extreme pace:** sound tags scale with pace, and shout/whisper are preserved.
 
-### New issues reported to the team (details private)
+### New issues found (details private)
 | # | Area | Type |
 |---|---|---|
 | 23 | Localisation | The currency symbol is read as the English word "rupees" in several languages, not the native word |
@@ -113,7 +113,7 @@ Sarvam Prism vs. Sarvam 105B on 22 hand-labelled (script, transcript) pairs, hal
 Prism 22/22 at P(same) ≥ 0.9, 105B 19/22. Prism is now the deciding judge in the harness (the threshold was chosen
 on this same set, so a larger held-out set is still needed).
 
-### New issues reported to the team (details private)
+### New issues found (details private)
 | # | Area | Type |
 |---|---|---|
 | 32 | Text normalisation | Unicode fraction characters are silently dropped |
@@ -121,3 +121,73 @@ on this same set, so a larger held-out set is still needed).
 | 34 | Tags | A dangling emotion tag at the end of the text is silently ignored (other tag problems do warn) |
 | 35 | Pronunciation | A common English word at sentence start is consistently misheard on round trip |
 | 36 | Text normalisation | An Indian honorific abbreviation expands inconsistently |
+
+## 2026-12-25 — Instant Voice Cloning (beta)
+
+Voice cloning is also marked beta in Sarvam's docs, so the harness now covers it too
+(`uv run python -m vaanibench.cloning`). Reference clips are Sarvam's own stock TTS voices, never a real person's voice,
+and every voice created is deleted at the end.
+
+### What passed
+- Voice creation: auto-transcript of the reference was word-perfect in English and Hindi; the documented 422 quality
+  checks (too short, no speech) and 400 content-type check work exactly as described.
+- **Cross-lingual cloning works:** an English voice speaks Hindi, Tamil, Bengali and Assamese correctly, and keeps
+  its pitch (101–110 Hz against the source's 107 Hz; a different voice is 176 Hz).
+- All 11 documented validation errors return 400 with clear, actionable messages.
+- Duration padding, pace, sample rate, the 15-second reference limit, the 1,000-character limit, streaming
+  (first audio in ~0.7 s), QC latency (lower than documented) and voice deletion all behave as documented.
+- Cloned audio is detected as watermarked by Sarvam's detector.
+
+### New issues found (details private)
+| # | Area | Type |
+|---|---|---|
+| 37 | Output quality | Short texts sometimes get extra, made-up speech appended (about 1 in 4 clips), with QC on or off |
+| 38 | Duration control | A maximum duration shorter than the reference clip makes the output longer, filled with nonsense |
+| 39 | Quality control | QC "flags" a high error rate, but the flag isn't exposed anywhere in the response |
+| 40 | Rate limiting | Voice creation has an undocumented rate limit, and its 429 has no Retry-After or request ID |
+| 41 | API consistency | An unknown voice ID is 400 on generate but 404 on get |
+| 42 | Docs | The watermark-detection endpoint and which outputs are watermarked are undocumented |
+| 43 | API consistency | Two different error formats within the voice-cloning API |
+| 44 | Output quality | Over WebSocket, cloned speech often gets made-up words inserted mid-sentence (far more often than over REST) |
+| 45 | API consistency | A WebSocket error frame's message and code disagree on the status |
+| 46 | Docs | The documented WebSocket language lock isn't enforced |
+
+### Latest TTS model: documented "no effect" parameters and transports
+Checked and **confirmed as documented**: temperature, text preprocessing and response caching have no measurable effect
+on the latest model (temperature 0.01 vs 1.0 gave the same spread); out-of-range values are rejected clearly; streaming
+bitrate works (32k vs 192k), and WebSocket requests get a clear "not available on this endpoint" error.
+
+## 2026-12-25 — More Sarvam products as test infrastructure
+
+### What passed
+- **Two independent listeners agree:** every voice-cloning failure above was confirmed by both Saaras and Dictate (0 disagreements).
+- **Speech is correct in all 10 Indian languages** in a cross-lingual check (one medical and one travel instruction,
+  translated with Sarvam Translate, spoken, transcribed and translated back).
+- **Reading printed notices aloud works:** Document AI parsed Hindi, Tamil and Bengali notices perfectly, and the
+  spoken result matched the notice end to end.
+
+### New issues found (details private)
+| # | Area | Type |
+|---|---|---|
+| 48 | Sarvam Translate | One translation model loses a negation / changes a dosage in a medical instruction for some languages (the other model is correct) |
+
+## 2026-12-26 — Voice cloning rounds 2–4 and translation options
+
+### What passed
+- **Two voices cloned from the same reference keep the same identity** (pitch within a few Hz of the source).
+- **Cloned voices speak 7 more languages word-perfectly** (Odia, Malayalam, Punjabi, Gujarati, Kannada, Telugu, Marathi),
+  and language auto-detection picks the right language for each, including Marathi vs Hindi.
+- **Reference clips in MP3, FLAC, 8 kHz and stereo** give the same voice as the WAV original.
+- **Long text (12 sentences, 852 characters)** keeps every sentence; every output codec reports the requested sample rate.
+- **Translation options** (tone, speaker gender, numeral style) change the output exactly as documented.
+
+### New issues found (details private)
+| # | Area | Type |
+|---|---|---|
+| 57 | Translation | An error message names a different value than the one sent |
+| 58 | Translation | Native-script output options handle the rupee symbol inconsistently |
+| 62 | Voice cloning (beta) | Expressive markup is read aloud with a cloned voice, without a warning |
+| 63 | Voice cloning (beta) | Unsupported parameters are accepted silently |
+| 64 | Voice cloning (beta) | The latest model's text-normalisation issues also affect cloned voices |
+| 68 | Voice cloning (beta) | A deleted cloned voice can still be used to generate speech for up to a minute after deletion succeeds |
+| 69 | Voice cloning (beta) | With text normalisation turned off, digits in Hindi text are read in the wrong order or as gibberish (English is fine) |

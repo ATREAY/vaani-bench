@@ -1,5 +1,5 @@
-"""Thin, instrumented wrappers around the Sarvam SDK: TTS (Bulbul), STT (Saaras, Dictate) and judges (Sarvam
-Prism and Sarvam 105B, both served by Token Factory).
+"""Thin, instrumented wrappers around the Sarvam SDK: TTS (Bulbul), STT (Saaras, Dictate), judges (Prism,
+Sarvam 105B) and Sarvam Translate.
 
 Every call returns a result object with timing and the raw error (status + message) instead of
 raising, because for a test harness the *failure* is data too.
@@ -255,6 +255,15 @@ class Sarvam:
         except Exception as e:
             return {"transcript": None, "error": f"{type(e).__name__}: {e}"[:200]}
 
+    # ----------------------------------------------------- Sarvam Translate / Mayura
+    def translate(self, text: str, source: str, target: str, model: str = "sarvam-translate:v1", **extra) -> dict:
+        try:
+            r = self.client.text.translate(input=text, source_language_code=source, target_language_code=target,
+                                           model=model, **extra)
+            return {"text": r.translated_text, "request_id": r.request_id}
+        except ApiError as e:
+            return {"text": None, "error": _error_message(e)[:200]}
+
     PRISM_THRESHOLD = 0.9  # chosen on 22 hand-labelled pairs (results/*-judges): 22/22 correct
 
     def verify(self, script: str, transcript: str, language_code: str, audio: bytes | None = None) -> dict:
@@ -285,6 +294,22 @@ class Sarvam:
         return out
 
     # ----------------------------------------------------- Sarvam Prism (decisions)
+    MEANING_Q = {
+        "type": "noul",
+        "instructions": (
+            "Two English sentences: the original, and a version that went through translation into an Indian "
+            "language and back. Would a person acting on the second do exactly what the first asks? Paraphrase and "
+            "word choice don't matter. It is NOT the same if any fact changed: a number, dose, frequency, time, date, "
+            "place, or a negation (e.g. 'does not go down' vs 'goes down')."),
+        "criteria": {"true": "Same facts and instructions; only wording differs",
+                     "false": "A fact, number, frequency, time or negation changed, or something is missing"},
+    }
+
+    def judge_prism_meaning(self, original_en: str, round_trip_en: str) -> dict:
+        """Prism: do two English sentences carry the same facts? (for translate -> speak -> translate back)."""
+        return self.judge_prism(original_en, round_trip_en, "en-IN", question=self.MEANING_Q,
+                                state={"original": original_en, "after_round_trip": round_trip_en})
+
     def judge_prism(self, script: str, transcript: str, language_code: str, question: dict | None = None,
                     state: dict | None = None) -> dict:
         """Calibrated judge: Sarvam Prism returns P(transcript says the same thing as the script)."""

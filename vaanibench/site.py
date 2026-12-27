@@ -203,15 +203,15 @@ speech models, and scores every clip, so problems are found and reproduced witho
 
 <h2>How it works</h2>
 <div class="pipe">
-  <div class="step"><b>Test case</b>78 targeted cases + experiments</div><span class="arrow">→</span>
+  <div class="step"><b>Test case</b>hand-written or translated into 10 languages</div><span class="arrow">→</span>
   <div class="step"><b>Bulbul</b>latest TTS model speaks</div><span class="arrow">→</span>
   <div class="step"><b>Saaras + Dictate</b>two listeners transcribe</div><span class="arrow">→</span>
   <div class="step"><b>Sarvam Prism</b>P(same words / same facts)</div><span class="arrow">→</span>
   <div class="step"><b>Sarvam 105B</b>explains and triages</div><span class="arrow">→</span>
   <div class="step"><b>Report</b>audio, transcripts, request IDs</div>
 </div>
-<p class="note">A clip only counts as wrong when both listeners hear something different from the script, so a
-speech recogniser's own mistake is not blamed on the voice.</p>
+<p class="note">Also built in: Sarvam Translate (one test in 10 languages), Document AI (read a printed notice aloud),
+the Instant Voice Cloning beta (Content Studio API).</p>
 
 <h2>Listen</h2>
 <p class="note">Real output of the model under test, with what the speech recogniser heard back. Words that differ are
@@ -221,14 +221,17 @@ is not always an error). CER is the character error rate between script and tran
 <section class="cards">{cards}</section>
 
 <h2>Coverage</h2>
-<table><thead><tr><th>Core suite category</th><th class="num">Cases</th><th class="num">As documented</th><th class="num">Median CER</th></tr></thead><tbody>{cats}</tbody></table>
+<div class="two">
+  <table><thead><tr><th>Core suite category</th><th class="num">Cases</th><th class="num">As documented</th><th class="num">Median CER</th></tr></thead><tbody>{cats}</tbody></table>
+  <table><thead><tr><th>Cross-lingual check</th><th class="num">Speech correct</th></tr></thead><tbody>{xl}</tbody></table>
+</div>
 <p class="note">On the same cases the current public model read expressive tags aloud as words in {d['baseline_leaks']} cases; the new model handled every one.
 Beyond this suite: all voices swept, controlled tag and parameter experiments, long-form stitching, determinism,
-streaming, concurrency and rate limits, and contract probes against the documentation.</p>
+streaming, concurrency and rate limits, voice cloning, and contract probes against the documentation.</p>
 
 <h2>Findings</h2>
-<p>More than 40 issues, from documentation gaps to reproducible output errors, have been reported to the Sarvam team
-with request IDs and audio. The details stay private until the team has had a chance to act on them. A dated
+<p>More than 40 issues, from documentation gaps to reproducible output errors, have been found and are being shared with the Sarvam team,
+each with request IDs and audio. The details stay private until the team has had a chance to act on them. A dated
 summary is in <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a>.</p>
 
 <footer>Built by Atreay Kukanur · Sarvam Year-End Hackathon 2026 · The model's ID is withheld at Sarvam's request; it is referred to as "Sarvam's latest TTS model".</footer>
