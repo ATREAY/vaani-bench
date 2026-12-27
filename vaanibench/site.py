@@ -99,10 +99,10 @@ def build() -> Path:
         "kpis": [
             (f"{v_ok}/{len(voices)}" if voices else "224", "voices work"),
             ("11", "languages"),
-            (f"{m_ok}/{len(matrix)}" if matrix else "88/88", "voice × language cells word-perfect"),
+            (f"{m_ok}/{len(matrix)}" if matrix else "88/88", "voice-and-language pairs heard back perfectly"),
             (f"{sum(1 for r in rows if r['status_ok'])}/{len(rows)}", "core cases behave as documented"),
-            (f"{stats.median(ttfb):.2f} s" if ttfb else "", "median time to first audio (stream)"),
-            (f"{stats.median(lat):.2f} s" if lat else "", "median full response (REST)"),
+            (f"{stats.median(ttfb):.2f} s" if ttfb else "", "until the voice starts playing (median)"),
+            (f"{stats.median(lat):.2f} s" if lat else "", "for a full sentence (median)"),
         ],
         "categories": cat_rows,
         "baseline_leaks": leaks_base,
@@ -141,6 +141,14 @@ def render(d: dict) -> str:
     groups = list(dict.fromkeys(s["group"] for s in d["samples"]))
     chips = '<button class="chip on" data-g="all">All</button>' + "".join(
         f'<button class="chip" data-g="{e(g)}">{e(g)}</button>' for g in groups)
+    def verdict(cer) -> str:
+        if cer is None:
+            return "–"
+        if cer == 0:
+            return "✓ heard exactly as written"
+        return (f"{round(cer * 100)}% of letters differ (CER {cer}): often just digits written as words, "
+                "so check the marks")
+
     def card(s: dict) -> str:
         script_h, heard_h = diff_html(s["script"], s["heard"])
         return f"""
@@ -150,7 +158,7 @@ def render(d: dict) -> str:
         <canvas class="wave" width="600" height="60" aria-hidden="true"></canvas>
         <audio controls preload="none" crossorigin="anonymous" src="{e(s['src'])}"></audio>
         <p class="heard"><span class="lbl">Heard back (Saaras):</span> {heard_h}</p>
-        <p class="meta">CER {s['cer'] if s['cer'] is not None else '–'} · {s['secs'] or ''} s</p>
+        <p class="meta">{verdict(s['cer'])} · {s['secs'] or ''} s</p>
       </article>"""
     cards = "".join(card(s) for s in d["samples"])
     return f"""<!doctype html>
@@ -192,6 +200,8 @@ th,td {{ text-align:left; padding:9px 12px; border-bottom:1px solid var(--line);
 .card .wave {{ width:100%; height:44px; display:block; margin:2px 0 6px }}
 del {{ text-decoration:none; background:rgba(214,69,65,.16); border-bottom:2px solid #d64541; border-radius:3px; padding:0 2px }}
 ins {{ text-decoration:none; background:rgba(45,91,215,.14); border-bottom:2px solid var(--accent); border-radius:3px; padding:0 2px }}
+.plain {{ background:#fffbe8; border:1px solid #efe2a8; border-radius:10px; padding:12px 16px; margin:16px 0; max-width:760px; line-height:1.5 }}
+.gloss {{ margin:10px 0 0; max-width:760px }} .gloss summary {{ cursor:pointer; color:var(--accent); font-weight:600 }} .gloss li {{ margin:4px 0 }}
 .note {{ color:var(--muted); font-size:.9rem }} footer {{ margin-top:56px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:16px }}
 </style></head><body><main>
 <h1>vaani-bench</h1>
@@ -199,15 +209,30 @@ ins {{ text-decoration:none; background:rgba(45,91,215,.14); border-bottom:2px s
 Sarvam Year-End Hackathon (Beta Testers track). It makes the model speak, listens back with two independent Sarvam
 speech models, and scores every clip, so problems are found and reproduced without listening to hundreds of clips.
 <a href="https://github.com/ATREAY/vaani-bench">Code on GitHub</a>.</p>
+<div class="plain"><b>In plain words:</b> Sarvam is about to release a new AI voice that reads text aloud in Indian
+languages. Before launch, it needs testing. vaani-bench makes that voice read thousands of test sentences, then has
+two other Sarvam AIs listen and write down what they heard. If what was heard doesn't match what was written, that's
+a possible bug. <b>Verdict so far:</b> the voice is clear and accurate in all 11 languages; the mistakes are mostly in
+how it reads symbols and abbreviations (money signs, units, "No."), and they've been passed to Sarvam.</div>
 <section class="kpis">{kpis}</section>
+<details class="gloss"><summary>What do these words mean?</summary>
+<ul>
+<li><b>TTS (text-to-speech)</b>: AI that reads text aloud. <b>Bulbul</b> is Sarvam's; the newest version is what's being tested.</li>
+<li><b>Beta</b>: a version given to testers before public release.</li>
+<li><b>Saaras and Dictate</b>: Sarvam's speech recognisers ("listeners"). They turn the audio back into text.</li>
+<li><b>CER (character error rate)</b>: how many letters of the heard text differ from the script. 0 means identical.</li>
+<li><b>Sarvam Prism</b>: an AI that decides whether two texts say the same thing, e.g. "₹500" and "five hundred rupees".</li>
+<li><b>Sarvam 105B</b>: Sarvam's large language model; here it explains differences and plans new tests.</li>
+<li><b>Auditor</b>: re-runs every reported bug from scratch to make sure it's real.</li>
+</ul></details>
 
 <h2>How it works</h2>
 <div class="pipe">
   <div class="step"><b>Test case</b>hand-written, translated, or planned by an agent</div><span class="arrow">→</span>
-  <div class="step"><b>Bulbul</b>latest TTS model speaks</div><span class="arrow">→</span>
-  <div class="step"><b>Saaras + Dictate</b>two listeners transcribe</div><span class="arrow">→</span>
-  <div class="step"><b>Sarvam Prism</b>P(same words / same facts)</div><span class="arrow">→</span>
-  <div class="step"><b>Sarvam 105B</b>explains and triages</div><span class="arrow">→</span>
+  <div class="step"><b>Bulbul</b>the new AI voice reads it aloud</div><span class="arrow">→</span>
+  <div class="step"><b>Saaras + Dictate</b>two AI listeners write down what they hear</div><span class="arrow">→</span>
+  <div class="step"><b>Sarvam Prism</b>decides: same meaning or a real mistake?</div><span class="arrow">→</span>
+  <div class="step"><b>Sarvam 105B</b>explains what went wrong</div><span class="arrow">→</span>
   <div class="step"><b>Report</b>audio, transcripts, request IDs</div>
 </div>
 <p class="note">Also built in: Sarvam Translate (one test in 10 languages), Document AI (read a printed notice aloud),
@@ -216,7 +241,7 @@ the Instant Voice Cloning beta (Content Studio API), an autonomous bug hunter wh
 <h2>Listen</h2>
 <p class="note">Real output of the model under test, with what the speech recogniser heard back. Words that differ are
 marked: <del>in the script only</del> and <ins>heard only</ins> (digits vs. words count as differences too, so a mark
-is not always an error). CER is the character error rate between script and transcript.</p>
+is not always an error). Press play to hear the voice; the line below each clip says whether it was heard exactly.</p>
 <div class="chips">{chips}</div>
 <section class="cards">{cards}</section>
 
