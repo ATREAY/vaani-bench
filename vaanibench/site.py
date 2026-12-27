@@ -203,7 +203,7 @@ speech models, and scores every clip, so problems are found and reproduced witho
 
 <h2>How it works</h2>
 <div class="pipe">
-  <div class="step"><b>Test case</b>hand-written or translated into 10 languages</div><span class="arrow">→</span>
+  <div class="step"><b>Test case</b>hand-written, translated, or planned by an agent</div><span class="arrow">→</span>
   <div class="step"><b>Bulbul</b>latest TTS model speaks</div><span class="arrow">→</span>
   <div class="step"><b>Saaras + Dictate</b>two listeners transcribe</div><span class="arrow">→</span>
   <div class="step"><b>Sarvam Prism</b>P(same words / same facts)</div><span class="arrow">→</span>
@@ -211,7 +211,7 @@ speech models, and scores every clip, so problems are found and reproduced witho
   <div class="step"><b>Report</b>audio, transcripts, request IDs</div>
 </div>
 <p class="note">Also built in: Sarvam Translate (one test in 10 languages), Document AI (read a printed notice aloud),
-the Instant Voice Cloning beta (Content Studio API).</p>
+the Instant Voice Cloning beta (Content Studio API), an autonomous bug hunter where Sarvam 105B plans new tests, and an auditor that re-runs every reported bug with three listeners so no finding rests on a single run.</p>
 
 <h2>Listen</h2>
 <p class="note">Real output of the model under test, with what the speech recogniser heard back. Words that differ are
@@ -230,7 +230,7 @@ Beyond this suite: all voices swept, controlled tag and parameter experiments, l
 streaming, concurrency and rate limits, voice cloning, and contract probes against the documentation.</p>
 
 <h2>Findings</h2>
-<p>More than 40 issues, from documentation gaps to reproducible output errors, have been found and are being shared with the Sarvam team,
+<p>More than 60 issues, from documentation gaps to reproducible output errors, have been found and are being shared with the Sarvam team,
 each with request IDs and audio. The details stay private until the team has had a chance to act on them. A dated
 summary is in <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a>.</p>
 

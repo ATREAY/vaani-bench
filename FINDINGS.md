@@ -61,7 +61,7 @@ pronunciation dictionaries and on tags in more languages.
 - **Expressive tags** work in Tamil, Bengali, Telugu, Marathi and Kannada (CER 0.00, no tags spoken).
 - Authentication, malformed JSON, whitespace-only and emoji-only text, and out-of-range values all get clean errors.
 
-### New issues found (details private)
+### New issues reported to the team (details private)
 | # | Area | Type |
 |---|---|---|
 | 12 | Text normalisation | HTML entities are spoken literally (e.g. "and amp") |
@@ -87,7 +87,7 @@ pronunciation dictionaries and on tags in more languages.
 - **Numbers, dates, times and percentages** are read correctly in 8 Indian languages, including lakh-format amounts.
 - **Expressive tags still work at extreme pace:** sound tags scale with pace, and shout/whisper are preserved.
 
-### New issues found (details private)
+### New issues reported to the team (details private)
 | # | Area | Type |
 |---|---|---|
 | 23 | Localisation | The currency symbol is read as the English word "rupees" in several languages, not the native word |
@@ -113,7 +113,7 @@ Sarvam Prism vs. Sarvam 105B on 22 hand-labelled (script, transcript) pairs, hal
 Prism 22/22 at P(same) ≥ 0.9, 105B 19/22. Prism is now the deciding judge in the harness (the threshold was chosen
 on this same set, so a larger held-out set is still needed).
 
-### New issues found (details private)
+### New issues reported to the team (details private)
 | # | Area | Type |
 |---|---|---|
 | 32 | Text normalisation | Unicode fraction characters are silently dropped |
@@ -138,7 +138,7 @@ and every voice created is deleted at the end.
   (first audio in ~0.7 s), QC latency (lower than documented) and voice deletion all behave as documented.
 - Cloned audio is detected as watermarked by Sarvam's detector.
 
-### New issues found (details private)
+### New issues reported to the team (details private)
 | # | Area | Type |
 |---|---|---|
 | 37 | Output quality | Short texts sometimes get extra, made-up speech appended (about 1 in 4 clips), with QC on or off |
@@ -157,7 +157,7 @@ Checked and **confirmed as documented**: temperature, text preprocessing and res
 on the latest model (temperature 0.01 vs 1.0 gave the same spread); out-of-range values are rejected clearly; streaming
 bitrate works (32k vs 192k), and WebSocket requests get a clear "not available on this endpoint" error.
 
-## 2026-12-25 — More Sarvam products as test infrastructure
+## 2026-12-25 — More Sarvam products as test infrastructure, and an autonomous bug hunter
 
 ### What passed
 - **Two independent listeners agree:** every voice-cloning failure above was confirmed by both Saaras and Dictate (0 disagreements).
@@ -166,28 +166,58 @@ bitrate works (32k vs 192k), and WebSocket requests get a clear "not available o
 - **Reading printed notices aloud works:** Document AI parsed Hindi, Tamil and Bengali notices perfectly, and the
   spoken result matched the notice end to end.
 
-### New issues found (details private)
+### New issues reported to the team (details private)
 | # | Area | Type |
 |---|---|---|
+| 47 | Output quality | The last digit of an alphanumeric code can be dropped when a sound tag ends the text (found by the bug-hunting agent) |
 | 48 | Sarvam Translate | One translation model loses a negation / changes a dosage in a medical instruction for some languages (the other model is correct) |
 
-## 2026-12-26 — Voice cloning rounds 2–4 and translation options
+## 2026-12-26 — Bug-hunting agent rounds, voice cloning round 2, and the rest of the platform
 
 ### What passed
+- **Streaming matches REST:** tags and numbers come out the same over the HTTP stream as over REST.
+- **Text in the "wrong" language is still spoken correctly**, in the language it is written in, with a quality warning.
+- **Pronunciation dictionaries work on the latest model for ordinary words.**
 - **Two voices cloned from the same reference keep the same identity** (pitch within a few Hz of the source).
-- **Cloned voices speak 7 more languages word-perfectly** (Odia, Malayalam, Punjabi, Gujarati, Kannada, Telugu, Marathi),
-  and language auto-detection picks the right language for each, including Marathi vs Hindi.
-- **Reference clips in MP3, FLAC, 8 kHz and stereo** give the same voice as the WAV original.
-- **Long text (12 sentences, 852 characters)** keeps every sentence; every output codec reports the requested sample rate.
+- **Speech-to-text modes, keyterms and speaker separation** (with a pause between turns) all work as documented.
 - **Translation options** (tone, speaker gender, numeral style) change the output exactly as documented.
 
-### New issues found (details private)
+### New issues reported to the team (details private)
 | # | Area | Type |
 |---|---|---|
+| 49 | Output quality | A common Latin-script unit abbreviation inside an Indian-language sentence is read as gibberish (found by the agent) |
+| 50 | Token Factory | A model advertised as seed-reproducible does not reproduce outputs for the same seed |
+| 51 | Token Factory | Some models accept a reasoning setting the model list says they don't support |
+| 52 | Transliteration | Romanising Indian-language text swaps in Hindi words instead of keeping the original words, in most languages |
+| 53 | Language ID | Some romanised and closely related languages are mislabelled |
+| 54 | Output quality | A common "number" abbreviation is read as a word that sounds like a different number in some Indian languages (found by the agent) |
+| 55 | Localisation | Morning/evening markers are dropped from times in Indian-language sentences |
+| 56 | Speech to text | Word-level timestamps are not returned when requested |
 | 57 | Translation | An error message names a different value than the one sent |
 | 58 | Translation | Native-script output options handle the rupee symbol inconsistently |
+| 59 | Output quality | A negative amount of money is spoken as a positive one (found by the agent) |
+| 60 | Output quality | Runs of repeated letters (as in masked card numbers) lose characters |
+| 61 | Output quality | An honorific abbreviation in one language is expanded only some of the time |
 | 62 | Voice cloning (beta) | Expressive markup is read aloud with a cloned voice, without a warning |
 | 63 | Voice cloning (beta) | Unsupported parameters are accepted silently |
 | 64 | Voice cloning (beta) | The latest model's text-normalisation issues also affect cloned voices |
+| 65 | Pronunciation dictionary | Dictionary entries for abbreviations are ignored on the latest model, so the documented workaround can't fix them |
+| 66 | Output quality | Superscript and subscript digits (as in square metres or chemical formulas) are silently dropped (found by the agent) |
+| 67 | Output quality | A short phrase after a laugh tag is sometimes silently dropped (intermittent, about 1 in 3 runs; re-checked by the auditor) |
 | 68 | Voice cloning (beta) | A deleted cloned voice can still be used to generate speech for up to a minute after deletion succeeds |
 | 69 | Voice cloning (beta) | With text normalisation turned off, digits in Hindi text are read in the wrong order or as gibberish (English is fine) |
+
+## 2026-12-27 — Auditor: every finding re-checked
+
+`vaanibench/auditor.py` re-ran reported bugs from scratch (3 runs, 3 listeners, majority rule) next to control
+sentences that should pass.
+
+| Result | Findings |
+|---|---|
+| Reproduced in 3 of 3 runs | 49, 59, 66, 54, the English rupee word in Tamil, 5, 6, markdown symbols read aloud, HTML entities read aloud |
+| Intermittent (re-worded) | 67: about 1 in 3 runs, and not limited to particular voices as first reported |
+| Controls | all clean (no false bugs) |
+
+The bug hunter's 105B explanations were also checked: of 62, two quoted text that appears nowhere, both on cases that
+were already rejected as false positives, so no reported issue depends on them.
+
