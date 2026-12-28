@@ -96,6 +96,15 @@ def build() -> Path:
                         "secs": r.get("duration_s"), "src": f"audio/{cid}.mp3",
                         "same": r.get("judge_equivalent"), "flags": r.get("flags") or []})
 
+    from collections import Counter
+    from .summary import AUDITED, audit_verdicts, findings
+    fr = findings()
+    n_issues = len(fr)
+    by_product = Counter(r["product"] for r in fr).most_common()
+    verdicts, _ = audit_verdicts()
+    texts = {str(r["n"]): r["text"] for r in fr}
+    audit_rows = [(n, texts.get(n, ""), verdicts[c]) for n, c in AUDITED.items() if c in verdicts]
+
     data = {
         "kpis": [
             (f"{v_ok}/{len(voices)}" if voices else "224", "voices work"),
@@ -109,6 +118,9 @@ def build() -> Path:
         "baseline_leaks": leaks_base,
         "crosslingual": {LANG_NAMES[k]: f"{sum(v)}/{len(v)}" for k, v in xl_lang.items()},
         "samples": samples,
+        "by_product": by_product,
+        "audit": audit_rows,
+        "n_issues": n_issues,
     }
     DOCS.mkdir(exist_ok=True)
     (DOCS / "index.html").write_text(render(data), encoding="utf-8")
@@ -172,6 +184,10 @@ def render(d: dict) -> str:
         <p class="meta">{verdict(s)} · {s['secs'] or ''} s</p>
       </article>"""
     cards = "".join(card(s) for s in d["samples"])
+    top = max((n for _, n in d["by_product"]), default=1)
+    bars = "".join(f'<div class="bar"><span class="bl">{e(p)}</span><span class="bt"><span class="bf" style="width:{100 * n / top:.0f}%"></span></span>'
+                   f'<span class="bn">{n}</span></div>' for p, n in d["by_product"])
+    audit = "".join(f"<tr><td>{e(n)}</td><td>{e(txt)}</td><td class='v ok'>{e(v)}</td></tr>" for n, txt, v in d["audit"])
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>vaani-bench — beta testing Sarvam's latest TTS model</title>
@@ -216,6 +232,10 @@ ins {{ text-decoration:none; background:rgba(45,91,215,.14); border-bottom:2px s
 @media (prefers-color-scheme: dark) {{ .plain {{ background:#3a3320; color:#f5eedb; border-color:#6b5c2a }} }}
 .legend {{ max-width:860px }} .example {{ border-left:4px solid #d64541; background:var(--card); padding:10px 14px; margin:12px 0; max-width:860px; border-radius:0 8px 8px 0 }}
 .chipbreak {{ flex-basis:100%; height:0 }} .chiplbl {{ align-self:center; font-weight:600; margin-right:6px; color:var(--muted) }} .v {{ font-weight:700 }} .v.ok {{ color:var(--ok) }} .v.bad {{ color:#d64541 }}
+.bars {{ max-width:760px; margin:10px 0 }} .bar {{ display:grid; grid-template-columns:230px 1fr 36px; gap:10px; align-items:center; margin:6px 0 }}
+.bl {{ font-size:.92rem }} .bt {{ background:var(--line); border-radius:4px; height:14px; overflow:hidden }}
+.bf {{ display:block; height:100%; background:var(--accent); border-radius:0 4px 4px 0 }} .bn {{ font-weight:700; text-align:right }}
+.ok-border {{ border-left-color:var(--ok) }}
 .note {{ color:var(--muted); font-size:.9rem }} footer {{ margin-top:56px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:16px }}
 </style></head><body><main>
 <h1>vaani-bench</h1>
@@ -275,9 +295,19 @@ Beyond this suite: all voices swept, controlled tag and parameter experiments, l
 streaming, concurrency and rate limits, voice cloning, and contract probes against the documentation.</p>
 
 <h2>Findings</h2>
-<p>More than 60 issues, from documentation gaps to reproducible output errors, have been found and are being shared with the Sarvam team,
-each with request IDs and audio. The details stay private until the team has had a chance to act on them. A dated
-summary is in <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a>.</p>
+<p><b>{d["n_issues"]} issues</b> found so far, from documentation gaps to reproducible output errors. Each one has request IDs
+and audio and is being shared with the Sarvam team; the exact inputs stay private until the team has acted on them.</p>
+<div class="bars" role="img" aria-label="Issues by product">{bars}</div>
+<p class="note">Full list, grouped by product: <a href="https://github.com/ATREAY/vaani-bench/blob/main/REPORT.md">REPORT.md</a>
+· dated log: <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a></p>
+
+<h2>How we know a bug is real</h2>
+<div class="example ok-border"><p>A bug only counts after the <b>auditor</b> re-creates it from scratch: the sentence is spoken again
+several times and three separate AI listeners write down what they hear. It is confirmed only if at least two listeners agree
+in most runs. Sentences the voice handles correctly are mixed in as controls, and they must come out clean, so the
+auditor can't invent problems. It even corrected one of our own reports (a dropped phrase turned out to happen only about
+1 run in 3).</p>
+<table><thead><tr><th>#</th><th>Issue</th><th>Auditor</th></tr></thead><tbody>{audit}</tbody></table></div>
 
 <footer>Built by Atreay Kukanur · Sarvam Year-End Hackathon 2026 · The model's ID is withheld at Sarvam's request; it is referred to as "Sarvam's latest TTS model".</footer>
 </main>

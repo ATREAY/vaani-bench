@@ -1,11 +1,16 @@
 # vaani-bench
 
+![issues found](https://img.shields.io/badge/issues_found-69-d64541) ![audited](https://img.shields.io/badge/key_findings_re--checked-10%2F10-2e8b57) ![languages](https://img.shields.io/badge/languages-11-2d5bd7) ![Sarvam products](https://img.shields.io/badge/Sarvam_products-9-2d5bd7) ![tests](https://img.shields.io/badge/offline_tests-18_passing-2e8b57) ![license](https://img.shields.io/badge/license-MIT-555)
+
 **An automated stress-testing harness for Indian-language text-to-speech.**
 Built for the Sarvam Year-End Hackathon, *Beta Testers* track, to put **Sarvam's latest TTS model** through its paces before public launch.
 
 Listening to a handful of clips by hand doesn't scale and misses things. vaani-bench generates speech for
 dozens of targeted test cases, **listens back** with Sarvam's speech recogniser, scores every clip, and
 writes a report of what broke, with request IDs, audio and transcripts, so the feedback can be acted on.
+
+[![vaani-bench results site](docs/screenshot.png)](https://atreay.github.io/vaani-bench/)
+*The [live results page](https://atreay.github.io/vaani-bench/): a plain-language verdict, playable clips with what the AI listener heard, and the findings.*
 
 ## Start here
 
@@ -176,3 +181,7 @@ Punjabi, Odia and English (8 voices × 11 languages matrix, cross-lingual meanin
 ## Status
 
 Build week (Dec 25–30, 2026). Everything above is working; remaining work is the final demo video and write-up.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

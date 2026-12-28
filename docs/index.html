@@ -42,6 +42,10 @@ ins { text-decoration:none; background:rgba(45,91,215,.14); border-bottom:2px so
 @media (prefers-color-scheme: dark) { .plain { background:#3a3320; color:#f5eedb; border-color:#6b5c2a } }
 .legend { max-width:860px } .example { border-left:4px solid #d64541; background:var(--card); padding:10px 14px; margin:12px 0; max-width:860px; border-radius:0 8px 8px 0 }
 .chipbreak { flex-basis:100%; height:0 } .chiplbl { align-self:center; font-weight:600; margin-right:6px; color:var(--muted) } .v { font-weight:700 } .v.ok { color:var(--ok) } .v.bad { color:#d64541 }
+.bars { max-width:760px; margin:10px 0 } .bar { display:grid; grid-template-columns:230px 1fr 36px; gap:10px; align-items:center; margin:6px 0 }
+.bl { font-size:.92rem } .bt { background:var(--line); border-radius:4px; height:14px; overflow:hidden }
+.bf { display:block; height:100%; background:var(--accent); border-radius:0 4px 4px 0 } .bn { font-weight:700; text-align:right }
+.ok-border { border-left-color:var(--ok) }
 .note { color:var(--muted); font-size:.9rem } footer { margin-top:56px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:16px }
 </style></head><body><main>
 <h1>vaani-bench</h1>
@@ -293,9 +297,19 @@ Beyond this suite: all voices swept, controlled tag and parameter experiments, l
 streaming, concurrency and rate limits, voice cloning, and contract probes against the documentation.</p>
 
 <h2>Findings</h2>
-<p>More than 60 issues, from documentation gaps to reproducible output errors, have been found and are being shared with the Sarvam team,
-each with request IDs and audio. The details stay private until the team has had a chance to act on them. A dated
-summary is in <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a>.</p>
+<p><b>69 issues</b> found so far, from documentation gaps to reproducible output errors. Each one has request IDs
+and audio and is being shared with the Sarvam team; the exact inputs stay private until the team has acted on them.</p>
+<div class="bars" role="img" aria-label="Issues by product"><div class="bar"><span class="bl">Latest TTS model</span><span class="bt"><span class="bf" style="width:100%"></span></span><span class="bn">45</span></div><div class="bar"><span class="bl">Instant Voice Cloning (beta)</span><span class="bt"><span class="bf" style="width:33%"></span></span><span class="bn">15</span></div><div class="bar"><span class="bl">Translate</span><span class="bt"><span class="bf" style="width:7%"></span></span><span class="bn">3</span></div><div class="bar"><span class="bl">Saaras</span><span class="bt"><span class="bf" style="width:4%"></span></span><span class="bn">2</span></div><div class="bar"><span class="bl">Token Factory</span><span class="bt"><span class="bf" style="width:4%"></span></span><span class="bn">2</span></div><div class="bar"><span class="bl">Text APIs</span><span class="bt"><span class="bf" style="width:4%"></span></span><span class="bn">2</span></div></div>
+<p class="note">Full list, grouped by product: <a href="https://github.com/ATREAY/vaani-bench/blob/main/REPORT.md">REPORT.md</a>
+· dated log: <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a></p>
+
+<h2>How we know a bug is real</h2>
+<div class="example ok-border"><p>A bug only counts after the <b>auditor</b> re-creates it from scratch: the sentence is spoken again
+several times and three separate AI listeners write down what they hear. It is confirmed only if at least two listeners agree
+in most runs. Sentences the voice handles correctly are mixed in as controls, and they must come out clean, so the
+auditor can't invent problems. It even corrected one of our own reports (a dropped phrase turned out to happen only about
+1 run in 3).</p>
+<table><thead><tr><th>#</th><th>Issue</th><th>Auditor</th></tr></thead><tbody><tr><td>5</td><td>Unknown sound tags are spoken aloud with no warning (unknown emotion tags *do* warn)</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>6</td><td>SSML markup is spoken aloud as words, with no warning</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>12</td><td>HTML entities are spoken literally (e.g. &quot;and amp&quot;)</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>13</td><td>Markdown symbols are spoken (e.g. &quot;underscore&quot;), which matters for LLM → TTS pipelines</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>23</td><td>The currency symbol is read as the English word &quot;rupees&quot; in several languages, not the native word</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>49</td><td>A common Latin-script unit abbreviation inside an Indian-language sentence is read as gibberish (found by the agent)</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>54</td><td>A common &quot;number&quot; abbreviation is read as a word that sounds like a different number in some Indian languages (found by the agent)</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>59</td><td>A negative amount of money is spoken as a positive one (found by the agent)</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>66</td><td>Superscript and subscript digits (as in square metres or chemical formulas) are silently dropped (found by the agent)</td><td class='v ok'>confirmed (3/3)</td></tr><tr><td>67</td><td>A short phrase after a laugh tag is sometimes silently dropped (intermittent, about 1 in 3 runs; re-checked by the auditor)</td><td class='v ok'>intermittent (1/3)</td></tr></tbody></table></div>
 
 <footer>Built by Atreay Kukanur · Sarvam Year-End Hackathon 2026 · The model's ID is withheld at Sarvam's request; it is referred to as "Sarvam's latest TTS model".</footer>
 </main>
