@@ -314,5 +314,9 @@ document.querySelectorAll('audio').forEach(a => a.addEventListener('play', () =>
 """
 
 
-if __name__ == "__main__":
+def main() -> None:
     print(build())
+
+
+if __name__ == "__main__":
+    main()

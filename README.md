@@ -7,6 +7,32 @@ Listening to a handful of clips by hand doesn't scale and misses things. vaani-b
 dozens of targeted test cases, **listens back** with Sarvam's speech recogniser, scores every clip, and
 writes a report of what broke, with request IDs, audio and transcripts, so the feedback can be acted on.
 
+## Start here
+
+```bash
+git clone https://github.com/ATREAY/vaani-bench.git && cd vaani-bench
+uv sync                                   # installs everything, including the `vaanibench` command
+cp .env.example .env                      # add your SARVAM_API_KEY
+uv run vaanibench                         # lists every tool and roughly what it costs
+uv run vaanibench run --only language     # 11 clips, one per language, ~1 minute
+```
+
+Then open the `report.md` path it prints. Not a programmer? The
+[live results page](https://atreay.github.io/vaani-bench/) shows the same idea with playable clips, in plain words.
+
+| Want to… | Command |
+|---|---|
+| run the full 78-case suite | `uv run vaanibench run` |
+| let an AI agent look for new bugs | `uv run vaanibench hunt --rounds 1 --budget 400` |
+| re-check that reported bugs are real | `uv run vaanibench audit --runs 3` |
+| test the voice-cloning beta | `uv run vaanibench clone` (then `clone2`–`clone4`) |
+| combine everything into one report | `uv run vaanibench summary` → [REPORT.md](REPORT.md) |
+| run the offline tests | `uv run pytest -q` |
+
+**Results so far:** 69 issues across the latest TTS model, the voice-cloning beta and four other Sarvam products,
+from about 1,500 checked clips; 10 key findings re-confirmed by the auditor. Summary in [REPORT.md](REPORT.md),
+dated log in [FINDINGS.md](FINDINGS.md).
+
 ## How it works
 
 ```
@@ -30,7 +56,7 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
   "one lakh twenty four thousand…". **Sarvam Prism** returns a calibrated probability that the transcript says
   the same thing as the script (threshold 0.9); when it doesn't, **Sarvam 105B** writes a short explanation of
   what differs. On 22 hand-labelled pairs, Prism scored 22/22 and 105B alone 19/22 (105B accepted a
-  letter-by-letter URL, a spoken unknown tag and a misread unit). Run it with `uv run python -m vaanibench.judges`.
+  letter-by-letter URL, a spoken unknown tag and a misread unit). Run it with `uv run vaanibench judges`.
 * **Baseline comparison**: the same cases can be run on a reference model to show what the new model improves.
 * **Behaviour vs. documentation**: each case states the documented outcome (e.g. 400 for invalid input) and
   the harness flags any difference.
@@ -64,25 +90,21 @@ Every product has a job in the harness; none is called just to be listed.
 | errors | out-of-range values, invalid voices, unsupported languages |
 | streaming | time-to-first-byte, stream-specific limits |
 
-## Quick start
+## More ways to run it
 
 ```bash
-git clone https://github.com/ATREAY/vaani-bench.git && cd vaani-bench
-uv sync                         # or: pip install "sarvamai==0.1.54a1"
-cp .env.example .env            # add your SARVAM_API_KEY (and TTS_MODEL)
-uv run python -m vaanibench.run --suite core            # full suite
-uv run python -m vaanibench.run --only emotion_tag      # one category
-uv run python -m vaanibench.run --baseline              # compare with a baseline model
+uv run vaanibench run --only emotion_tag      # one category
+uv run vaanibench run --baseline              # compare with a baseline model
 ```
 
 ### Controlled experiments
 
 ```bash
-uv run python -m vaanibench.experiments tags      # do emotion/sound tags measurably change the voice?
-uv run python -m vaanibench.experiments params    # do pace/pitch/loudness do what they claim?
-uv run python -m vaanibench.experiments voices    # sweep every available voice
-uv run python -m vaanibench.experiments load      # latency and limits under concurrent load
-uv run python -m vaanibench.contract              # raw-HTTP contract probes: Unicode, validation, formats, streaming
+uv run vaanibench experiments tags      # do emotion/sound tags measurably change the voice?
+uv run vaanibench experiments params    # do pace/pitch/loudness do what they claim?
+uv run vaanibench experiments voices    # sweep every available voice
+uv run vaanibench experiments load      # latency and limits under concurrent load
+uv run vaanibench contract              # raw-HTTP contract probes: Unicode, validation, formats, streaming
 ```
 
 `contract.py` bypasses the SDK so client-side validation can't hide server behaviour, and decodes every
@@ -98,14 +120,14 @@ Model IDs are kept out of results (error messages are redacted), so reports can 
 
 ### Voice cloning (beta)
 
-`uv run python -m vaanibench.cloning` tests Sarvam's Instant Voice Cloning beta end to end: voice creation and its
+`uv run vaanibench clone` tests Sarvam's Instant Voice Cloning beta end to end: voice creation and its
 quality checks, cross-lingual generation scored with Saaras + Prism, speaker pitch similarity, duration and pace controls,
 every documented validation error, QC latency, streaming, watermark detection and clean-up. Reference clips are stock
 TTS voices, not real people.
 
 ### Autonomous bug hunter
 
-`uv run python -m vaanibench.hunter --rounds 4 --budget 2000` — Sarvam 105B acts as a QA engineer: it reads the
+`uv run vaanibench hunt --rounds 4 --budget 2000` — Sarvam 105B acts as a QA engineer: it reads the
 model's features and the issues already known, proposes new adversarial test cases with a hypothesis each, and the
 harness speaks, transcribes (Saaras + Dictate) and judges them (Prism). Every failure is re-run; only failures that
 reproduce are kept, then 105B triages them into real bugs, expected behaviour or bad tests, and drills into confirmed
@@ -113,7 +135,7 @@ weak spots in the next round. A hard character budget caps spending.
 
 ### Auditor: are the findings real?
 
-`uv run python -m vaanibench.auditor --runs 3` re-checks reported bugs so that nothing in the findings rests on one
+`uv run vaanibench audit --runs 3` re-checks reported bugs so that nothing in the findings rests on one
 lucky run or on an LLM's opinion. Each bug is written as a fixed check ("the word *minus* must be heard"), synthesised
 fresh several times, and transcribed by three listeners: Saaras told the language, Saaras with automatic language
 detection, and Dictate. A run counts only if 2 of 3 listeners agree; a bug is confirmed only if most runs reproduce it,
@@ -128,18 +150,29 @@ after a laugh tag) corrected from "voice-specific" to "intermittent, about 1 in 
 
 | Command | What it checks |
 |---|---|
-| `python -m vaanibench.listeners` | re-checks suspicious clips with two independent listeners (Saaras + Dictate) |
-| `python -m vaanibench.crosslingual` | one test written once, translated into 10 Indian languages, spoken, heard and translated back; separates speech errors from translation errors |
-| `python -m vaanibench.docread` | printed notice (PDF) → Document AI → TTS → Saaras, each stage scored |
-| `python -m vaanibench.cloning` | Instant Voice Cloning beta, end to end |
-| `python -m vaanibench.extras` | documented "no effect" parameters, bitrate, WebSocket rejection |
+| `vaanibench listeners` | re-checks suspicious clips with two independent listeners (Saaras + Dictate) |
+| `vaanibench crosslingual` | one test written once, translated into 10 Indian languages, spoken, heard and translated back; separates speech errors from translation errors |
+| `vaanibench docread` | printed notice (PDF) → Document AI → TTS → Saaras, each stage scored |
+| `vaanibench clone` | Instant Voice Cloning beta, end to end |
+| `vaanibench extras` | documented "no effect" parameters, bitrate, WebSocket rejection |
+| `vaanibench longrun` / `deep` / `limits` / `more` | long-form stitching, numbers in 8 languages, determinism, prosody, latency vs length, concurrency, coverage matrix |
+| `vaanibench voicestress` | one hard sentence through many voices |
+| `vaanibench dictionary` / `edges` | pronunciation dictionary × tags; REST vs stream parity and odd inputs |
+| `vaanibench tokenfactory` / `stt` | Token Factory contract (seeds, reasoning, decisions, embeddings); Saaras modes, timestamps, diarization |
 
 ## Languages
 
 Tested in all 11 supported languages: Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati,
 Punjabi, Odia and English (8 voices × 11 languages matrix, cross-lingual meaning check in the 10 Indian languages).
 
+## Tests and reliability
+
+* `uv run pytest -q` runs 18 offline tests of the parts that decide what counts as a bug: error rates, tag handling,
+  which language the listener is told, the auditor's voting rule and the site's diff marks.
+* Every reported bug goes through the auditor before it is called confirmed, and intermittent ones are labelled.
+* A first-time-user test (Checkpoint 3) showed the results page was full of jargon; it now opens with a plain-language
+  verdict, a glossary, and a plain "real mistake / same words written differently" label under every clip.
+
 ## Status
 
-Work in progress during build week (Dec 25–30, 2026). Coming next: a story/audio-drama demo built on what the
-harness shows works well, wider voice coverage, and a published findings report.
+Build week (Dec 25–30, 2026). Everything above is working; remaining work is the final demo video and write-up.

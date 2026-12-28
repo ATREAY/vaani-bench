@@ -1,0 +1,155 @@
+# vaani-bench report
+
+Generated 2026-12-28 08:45 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
+
+## At a glance
+
+* **69 issues** across 6 products; 60 of them in the two beta products.
+* **1,488 audio clips** generated and checked across 38 kinds of study.
+* **Re-checked by the auditor** (last run 20261227-093424): #5 confirmed (3/3), #6 confirmed (3/3), #12 confirmed (3/3), #13 confirmed (3/3), #23 confirmed (3/3), #49 confirmed (3/3), #54 confirmed (3/3), #59 confirmed (3/3), #66 confirmed (3/3), #67 intermittent (1/3). Each claim is re-synthesised and heard by three listeners; controls must stay clean.
+
+## Issues by product
+
+### Latest TTS model (45)
+
+By type: Output quality 8, Text normalisation 7, Tags 4, Error messages 3, Docs 3, Prosody 3, Language support 2, SDK 2, Rate limiting 2, Dictionaries API 2, Localisation 2, Input validation 1, Determinism 1, Loudness 1, Robustness 1, Latency 1, Pronunciation 1, Pronunciation dictionary 1
+
+| # | Area | Issue | Audit |
+|---|---|---|---|
+| 1 | Language support | A language's voices are listed as compatible, but requests in that language are rejected |  |
+| 2 | Language support | Two languages are accepted but have no native voices |  |
+| 3 | SDK | SDK type hints list voices the API rejects for this model |  |
+| 4 | Input validation | A documented 400 error is not raised (a 200 with audio is returned) |  |
+| 5 | Tags | Unknown sound tags are spoken aloud with no warning (unknown emotion tags *do* warn) | confirmed (3/3) |
+| 6 | Tags | SSML markup is spoken aloud as words, with no warning | confirmed (3/3) |
+| 7 | Text normalisation | URLs are spelled out letter by letter |  |
+| 8 | Rate limiting | An undocumented concurrency limit applies (429 "too many in flight"): about 4 in-flight requests, with separate pools for REST and streaming |  |
+| 9 | Determinism | The same request gives durations varying up to ~±25% and there is no seed parameter |  |
+| 10 | Loudness | Gains above 1.0 are compressed (×2.5 gives ~+6 dB, not +8 dB) and peaks hit 0 dBFS |  |
+| 11 | SDK | The SDK's default chat method rejects a `reasoning_effort` value that its own types allow |  |
+| 12 | Text normalisation | HTML entities are spoken literally (e.g. "and amp") | confirmed (3/3) |
+| 13 | Text normalisation | Markdown symbols are spoken (e.g. "underscore"), which matters for LLM → TTS pipelines | confirmed (3/3) |
+| 14 | Robustness | Repeated punctuation ("!!!!!!") adds filler sounds that aren't in the text (2/3 runs vs 0/3 control) |  |
+| 15 | Error messages | A validation error suggests a parameter that this model rejects |  |
+| 16 | Error messages | The invalid-model error lists the valid models without the one being tested |  |
+| 17 | Dictionaries API | Errors use a different body shape (no error code or request ID) and vague messages |  |
+| 18 | Dictionaries API | Deleting a non-existent dictionary returns HTTP 200 (with `success: false`) instead of 404 |  |
+| 19 | Docs | Streaming with an unknown dictionary is documented as 500; the API (correctly) returns 404 |  |
+| 20 | Error messages | The malformed-JSON error gives a bare character offset with no context |  |
+| 21 | Docs | Omitting `language_code` works (auto-detect) but is undocumented and triggers a quality-check warning |  |
+| 23 | Localisation | The currency symbol is read as the English word "rupees" in several languages, not the native word | confirmed (3/3) |
+| 24 | Text normalisation | A hyphenated alphanumeric code (e.g. a seat number) is merged, which changes its meaning |  |
+| 25 | Text normalisation | A unit slash ("mg/day") is read as "by", and a numeric range dash ("7–10") is dropped |  |
+| 26 | Prosody | English yes/no questions without inversion get little or no rising intonation (Hindi/Bengali do rise) |  |
+| 27 | Prosody | Very short replies in some languages have long trailing silence (up to ~1.5 s) |  |
+| 28 | Prosody | A one-word question is spoken as a statement |  |
+| 29 | Rate limiting | Two different 429 causes share one error code; only the message text tells them apart |  |
+| 30 | Docs | The enforced per-minute limit is higher than documented |  |
+| 31 | Latency | Time to first audio when streaming grows for longer inputs (worst case ~1.9 s) |  |
+| 32 | Text normalisation | Unicode fraction characters are silently dropped |  |
+| 33 | Tags | A sound tag placed inside a word breaks the word, with no warning |  |
+| 34 | Tags | A dangling emotion tag at the end of the text is silently ignored (other tag problems do warn) |  |
+| 35 | Pronunciation | A common English word at sentence start is consistently misheard on round trip |  |
+| 36 | Text normalisation | An Indian honorific abbreviation expands inconsistently |  |
+| 47 | Output quality | The last digit of an alphanumeric code can be dropped when a sound tag ends the text (found by the bug-hunting agent) |  |
+| 49 | Output quality | A common Latin-script unit abbreviation inside an Indian-language sentence is read as gibberish (found by the agent) | confirmed (3/3) |
+| 54 | Output quality | A common "number" abbreviation is read as a word that sounds like a different number in some Indian languages (found by the agent) | confirmed (3/3) |
+| 55 | Localisation | Morning/evening markers are dropped from times in Indian-language sentences |  |
+| 59 | Output quality | A negative amount of money is spoken as a positive one (found by the agent) | confirmed (3/3) |
+| 60 | Output quality | Runs of repeated letters (as in masked card numbers) lose characters |  |
+| 61 | Output quality | An honorific abbreviation in one language is expanded only some of the time |  |
+| 65 | Pronunciation dictionary | Dictionary entries for abbreviations are ignored on the latest model, so the documented workaround can't fix them |  |
+| 66 | Output quality | Superscript and subscript digits (as in square metres or chemical formulas) are silently dropped (found by the agent) | confirmed (3/3) |
+| 67 | Output quality | A short phrase after a laugh tag is sometimes silently dropped (intermittent, about 1 in 3 runs; re-checked by the auditor) | intermittent (1/3) |
+
+### Instant Voice Cloning (beta) (15)
+
+By type: Voice cloning (beta) 5, API consistency 3, Output quality 2, Docs 2, Duration control 1, Quality control 1, Rate limiting 1
+
+| # | Area | Issue | Audit |
+|---|---|---|---|
+| 37 | Output quality | Short texts sometimes get extra, made-up speech appended (about 1 in 4 clips), with QC on or off |  |
+| 38 | Duration control | A maximum duration shorter than the reference clip makes the output longer, filled with nonsense |  |
+| 39 | Quality control | QC "flags" a high error rate, but the flag isn't exposed anywhere in the response |  |
+| 40 | Rate limiting | Voice creation has an undocumented rate limit, and its 429 has no Retry-After or request ID |  |
+| 41 | API consistency | An unknown voice ID is 400 on generate but 404 on get |  |
+| 42 | Docs | The watermark-detection endpoint and which outputs are watermarked are undocumented |  |
+| 43 | API consistency | Two different error formats within the voice-cloning API |  |
+| 44 | Output quality | Over WebSocket, cloned speech often gets made-up words inserted mid-sentence (far more often than over REST) |  |
+| 45 | API consistency | A WebSocket error frame's message and code disagree on the status |  |
+| 46 | Docs | The documented WebSocket language lock isn't enforced |  |
+| 62 | Voice cloning (beta) | Expressive markup is read aloud with a cloned voice, without a warning |  |
+| 63 | Voice cloning (beta) | Unsupported parameters are accepted silently |  |
+| 64 | Voice cloning (beta) | The latest model's text-normalisation issues also affect cloned voices |  |
+| 68 | Voice cloning (beta) | A deleted cloned voice can still be used to generate speech for up to a minute after deletion succeeds |  |
+| 69 | Voice cloning (beta) | With text normalisation turned off, digits in Hindi text are read in the wrong order or as gibberish (English is fine) |  |
+
+### Saaras (2)
+
+By type: Speech-to-text 1, Speech to text 1
+
+| # | Area | Issue | Audit |
+|---|---|---|---|
+| 22 | Speech-to-text | With a mismatched `language_code`, Saaras "transcribe" mode silently **translates** instead of transcribing |  |
+| 56 | Speech to text | Word-level timestamps are not returned when requested |  |
+
+### Text APIs (2)
+
+By type: Transliteration 1, Language ID 1
+
+| # | Area | Issue | Audit |
+|---|---|---|---|
+| 52 | Transliteration | Romanising Indian-language text swaps in Hindi words instead of keeping the original words, in most languages |  |
+| 53 | Language ID | Some romanised and closely related languages are mislabelled |  |
+
+### Token Factory (2)
+
+By type: Token Factory 2
+
+| # | Area | Issue | Audit |
+|---|---|---|---|
+| 50 | Token Factory | A model advertised as seed-reproducible does not reproduce outputs for the same seed |  |
+| 51 | Token Factory | Some models accept a reasoning setting the model list says they don't support |  |
+
+### Translate (3)
+
+By type: Translation 2, Sarvam Translate 1
+
+| # | Area | Issue | Audit |
+|---|---|---|---|
+| 48 | Sarvam Translate | One translation model loses a negation / changes a dosage in a medical instruction for some languages (the other model is correct) |  |
+| 57 | Translation | An error message names a different value than the one sent |  |
+| 58 | Translation | Native-script output options handle the rupee symbol inconsistently |  |
+
+## Clips per study
+
+| Study | Clips |
+|---|---|
+| core | 398 |
+| hunt | 235 |
+| voices | 222 |
+| matrix | 88 |
+| audit | 69 |
+| contract | 63 |
+| tags | 60 |
+| params | 45 |
+| crosslingual | 34 |
+| cloning3 | 28 |
+| cloning | 27 |
+| questions | 24 |
+| short | 19 |
+| dictprobe | 18 |
+| indic-norm | 16 |
+| cloning2 | 15 |
+| voicestress | 15 |
+| norm2 | 14 |
+| extras | 14 |
+| tagplace | 13 |
+| determinism | 12 |
+| pacetags | 12 |
+| roman | 12 |
+| cloning4 | 12 |
+| bandwidth | 7 |
+| longform | 7 |
+| edges3 | 6 |
+| docread | 3 |

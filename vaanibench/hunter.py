@@ -66,9 +66,9 @@ reading must contain, in words"}]}"""
 
 
 def load_voices() -> dict[str, list[str]]:
-    p = ROOT / "private_notes" / "pro_voices.txt"
+    from .voices import available_voices
     voices: dict[str, list[str]] = {}
-    for v in (p.read_text().split() if p.exists() else []):
+    for v in available_voices():
         parts = v.split("_")
         if len(parts) >= 3:
             voices.setdefault(parts[1], []).append(v)
