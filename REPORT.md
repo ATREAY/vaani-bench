@@ -1,18 +1,18 @@
 # vaani-bench report
 
-Generated 2026-12-28 12:38 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
+Generated 2026-12-28 13:35 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
 
 ## At a glance
 
-* **70 issues** across 7 products; 60 of them in the two beta products.
-* **1,646 audio clips** generated and checked across 39 kinds of study.
-* **Re-checked by the auditor** (last run 20261227-093424): #5 confirmed (3/3), #6 confirmed (3/3), #12 confirmed (3/3), #13 confirmed (3/3), #23 confirmed (3/3), #49 confirmed (3/3), #54 confirmed (3/3), #59 confirmed (3/3), #66 confirmed (3/3), #67 intermittent (1/3). Each claim is re-synthesised and heard by three listeners; controls must stay clean.
+* **72 issues** across 7 products; 62 of them in the two beta products.
+* **1,691 audio clips** generated and checked across 39 kinds of study.
+* **Re-checked by the auditor** (last run 20261228-133422): #5 confirmed (3/3), #6 confirmed (3/3), #12 confirmed (3/3), #13 confirmed (3/3), #23 confirmed (3/3), #49 confirmed (3/3), #54 confirmed (3/3), #59 confirmed (3/3), #66 confirmed (3/3), #67 intermittent (1/3), #71 confirmed (3/3), #72 confirmed (3/3). Each claim is re-synthesised and heard by three listeners; controls must stay clean.
 
 ## Issues by product
 
-### Latest TTS model (45)
+### Latest TTS model (47)
 
-By type: Output quality 8, Text normalisation 7, Tags 4, Error messages 3, Docs 3, Prosody 3, Language support 2, SDK 2, Rate limiting 2, Dictionaries API 2, Localisation 2, Input validation 1, Determinism 1, Loudness 1, Robustness 1, Latency 1, Pronunciation 1, Pronunciation dictionary 1
+By type: Text normalisation 9, Output quality 8, Tags 4, Error messages 3, Docs 3, Prosody 3, Language support 2, SDK 2, Rate limiting 2, Dictionaries API 2, Localisation 2, Input validation 1, Determinism 1, Loudness 1, Robustness 1, Latency 1, Pronunciation 1, Pronunciation dictionary 1
 
 | # | Area | Issue | Audit |
 |---|---|---|---|
@@ -61,6 +61,8 @@ By type: Output quality 8, Text normalisation 7, Tags 4, Error messages 3, Docs 
 | 65 | Pronunciation dictionary | Dictionary entries for abbreviations are ignored on the latest model, so the documented workaround can't fix them |  |
 | 66 | Output quality | Superscript and subscript digits (as in square metres or chemical formulas) are silently dropped (found by the agent) | confirmed (3/3) |
 | 67 | Output quality | A short phrase after a laugh tag is sometimes silently dropped (intermittent, about 1 in 3 runs; re-checked by the auditor) | intermittent (1/3) |
+| 71 | Text normalisation | The Indian "/-" price suffix is read as the word "by" (same slash handling as #25, in the most common Indian price format; English 3/3, Hindi 2/3) | confirmed (3/3) |
+| 72 | Text normalisation | Lakh shorthand ("2.5L") is read as "two point five rupees L", so a 2.5-lakh amount sounds like ₹2.50 (English and Hindi, 3/3) | confirmed (3/3) |
 
 ### Instant Voice Cloning (beta) (15)
 
@@ -152,11 +154,11 @@ The voice carried every amount, paise value, date and account number the agent w
 | Study | Clips |
 |---|---|
 | core | 398 |
-| hunt | 235 |
+| hunt | 262 |
 | voices | 222 |
 | voiceagent | 158 |
 | matrix | 88 |
-| audit | 69 |
+| audit | 87 |
 | contract | 63 |
 | tags | 60 |
 | params | 45 |

@@ -31,7 +31,7 @@ PRODUCT_OF_AREA = {
 # finding number -> auditor claim id (see auditor.CLAIMS)
 AUDITED = {"5": "clap-spoken-en", "6": "ssml-spoken-en", "12": "html-entity-en", "13": "markdown-en",
            "23": "rupee-word-ta", "49": "sqft-hi", "54": "no-dot-hi", "59": "minus-rupee-en",
-           "66": "superscript-en", "67": "laugh-tail-ta"}
+           "66": "superscript-en", "67": "laugh-tail-ta", "71": "slash-dash-en", "72": "lakh-short-en"}
 
 
 def findings() -> list[dict]:

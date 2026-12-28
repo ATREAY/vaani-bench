@@ -251,3 +251,21 @@ company, "Vaani Power"), with the caller voiced by the latest TTS model and a bi
 Unconfirmed lead (not counted): in one Tamil call the listener heard 2,480 where the agent wrote 2,450; it did not repeat
 in two re-runs.
 
+## 2026-12-28 — Indian price formats (bug hunter + auditor)
+
+The bug hunter tried Indian everyday conventions that hadn't been covered (the "/-" price suffix, lakh/crore/thousand
+shorthand, ordinals, Roman numerals, toll-free numbers, OTPs, IFSC/PAN codes, ISO dates, 24-hour times, °C, emojis,
+"R&D"). Leads were re-checked by the auditor (3 runs, 3 listeners) next to a control.
+
+### What passed
+
+* "₹1.5 Cr" is read as "1.5 crore rupees"; OTPs, toll-free and +91 phone numbers, IFSC/PAN codes, ordinals and Roman
+  numerals ("Chapter II", "2nd") were all read correctly.
+
+### New issues reported to the team (details private)
+
+| # | Area | Issue |
+|---|---|---|
+| 71 | Text normalisation | The Indian "/-" price suffix is read as the word "by" (same slash handling as #25, in the most common Indian price format; English 3/3, Hindi 2/3) |
+| 72 | Text normalisation | Lakh shorthand ("2.5L") is read as "two point five rupees L", so a 2.5-lakh amount sounds like ₹2.50 (English and Hindi, 3/3) |
+

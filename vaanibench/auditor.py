@@ -56,6 +56,14 @@ CLAIMS = [
      ["less than", "greater than", "happy"]),
     ("control-thanks-ta", "control", "ta-IN", "gokul_ta_narration", "ஆகஸ்ட் 15 அன்று உங்கள் ஆர்டர் வரும். தேங்க் யூ!",
      "absent", ["தேங்க்", "thank"]),
+    # leads from the 2026-12-28 conventions hunt
+    ("slash-dash-hi", "71", "hi-IN", "ritu_hi_conversation", "बकाया राशि ₹500/- है।", "present", ["बाय", "by"]),
+    ("slash-dash-en", "71", "en-IN", "aparna_en_companion", "Your bill is ₹500/- only.", "present", ["by"]),
+    ("lakh-short-hi", "72", "hi-IN", "ritu_hi_conversation", "कुल खर्च ₹2.5L है।", "absent", ["लाख", "lakh"]),
+    ("lakh-short-en", "72", "en-IN", "aparna_en_companion", "The total cost is ₹2.5L.", "absent", ["lakh", "lac"]),
+    ("crore-short-en", "pass", "en-IN", "aparna_en_companion", "The budget is ₹1.5 Cr.", "absent", ["crore", "करोड़"]),
+    ("control-crore-en", "control", "en-IN", "aparna_en_companion", "The budget is ₹1.5 crore.", "absent",
+     ["crore", "करोड़"]),
 ]
 
 # findings reported as intermittent: any reproduction counts as consistent with the report
