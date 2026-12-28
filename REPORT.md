@@ -1,11 +1,11 @@
 # vaani-bench report
 
-Generated 2026-12-28 08:45 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
+Generated 2026-12-28 12:14 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
 
 ## At a glance
 
 * **69 issues** across 6 products; 60 of them in the two beta products.
-* **1,488 audio clips** generated and checked across 38 kinds of study.
+* **1,547 audio clips** generated and checked across 39 kinds of study.
 * **Re-checked by the auditor** (last run 20261227-093424): #5 confirmed (3/3), #6 confirmed (3/3), #12 confirmed (3/3), #13 confirmed (3/3), #23 confirmed (3/3), #49 confirmed (3/3), #54 confirmed (3/3), #59 confirmed (3/3), #66 confirmed (3/3), #67 intermittent (1/3). Each claim is re-synthesised and heard by three listeners; controls must stay clean.
 
 ## Issues by product
@@ -121,6 +121,18 @@ By type: Translation 2, Sarvam Translate 1
 | 57 | Translation | An error message names a different value than the one sent |  |
 | 58 | Translation | Native-script output options handle the rupee symbol inconsistently |  |
 
+## Voice Agents: live call test
+
+`vaanibench agent` calls a test bill-reminder agent with a bill injected as agent variables; the caller is voiced by the TTS model under test, and each agent reply is checked with Saaras + Prism.
+
+| Call | Bill | Agent wrote (₹ / paise / date) | Voice carried (₹ / paise / date) |
+|---|---|---|---|
+| hi-paise | ₹2,450.75, due 15/01/2027 | ✓ / ✓ / ✓ | ✓ / ✓ / ✓ |
+| hi-lakh | ₹1,24,509.50, due 01/02/2027 | ✓ / ✓ / ✓ | ✓ / ✓ / ✓ |
+| en-switch | ₹3,099.25, due 20/01/2027 | ✓ / ✓ / ✓ | ✓ / ✓ / ✓ |
+
+No issues: every amount, paise value, due date and account number was spoken and heard correctly.
+
 ## Clips per study
 
 | Study | Clips |
@@ -132,6 +144,7 @@ By type: Translation 2, Sarvam Translate 1
 | audit | 69 |
 | contract | 63 |
 | tags | 60 |
+| voiceagent | 59 |
 | params | 45 |
 | crosslingual | 34 |
 | cloning3 | 28 |

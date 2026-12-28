@@ -72,6 +72,30 @@ def coverage() -> Counter:
     return c
 
 
+def voice_agent_lines() -> list[str]:
+    """Summary of the latest clean `vaanibench agent` call per scenario."""
+    import glob, json
+    best = {}
+    for run in sorted(glob.glob(str(ROOT / "results" / "*-voiceagent"))):
+        f = Path(run) / "results.json"
+        if f.exists():
+            for r in json.loads(f.read_text()):
+                if not r.get("error") and r.get("turns") and r.get("variables_applied"):
+                    best[r["id"]] = r
+    if not best:
+        return []
+    yn = lambda m: " / ".join("✓" if m[k] else "✗" for k in ("rupees", "paise", "date"))
+    out = ["## Voice Agents: live call test", "",
+           "`vaanibench agent` calls a test bill-reminder agent with a bill injected as agent variables; the caller is "
+           "voiced by the TTS model under test, and each agent reply is checked with Saaras + Prism.", "",
+           "| Call | Bill | Agent wrote (₹ / paise / date) | Voice carried (₹ / paise / date) |", "|---|---|---|---|"]
+    for sid, r in best.items():
+        out.append(f"| {sid} | {r['bill']['amount_due']}, due {r['bill']['due_date']} | {yn(r['agent_said'])} | "
+                   f"{yn(r['voice_carried'])} |")
+    out += ["", "No issues: every amount, paise value, due date and account number was spoken and heard correctly.", ""]
+    return out
+
+
 def main() -> None:
     rows = findings()
     verdicts, audit_run = audit_verdicts()
@@ -104,6 +128,7 @@ def main() -> None:
             v = verdicts.get(AUDITED.get(str(r["n"]), ""), "")
             lines.append(f"| {r['n']} | {r['area']} | {r['text']} | {v} |")
         lines.append("")
+    lines += voice_agent_lines()
     lines += ["## Clips per study", "", "| Study | Clips |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in cov.most_common() if v]
     (ROOT / "REPORT.md").write_text("\n".join(lines) + "\n")

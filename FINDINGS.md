@@ -221,3 +221,24 @@ sentences that should pass.
 The bug hunter's 105B explanations were also checked: of 62, two quoted text that appears nowhere, both on cases that
 were already rejected as false positives, so no reported issue depends on them.
 
+## 2026-12-28 — Voice Agents: the voice in a live phone call
+
+`vaanibench/voiceagent.py` placed real voice calls to a test bill-reminder agent on Sarvam Voice Agents (a made-up
+company, "Vaani Power"), with the caller voiced by the latest TTS model and a bill injected into each call.
+
+### What passed
+
+* Three calls (Hindi; Hindi with a lakh amount; a caller who switches the call to English): the agent's voice carried
+  every amount, paise value, due date and 10-digit account number correctly, as heard by Saaras and checked by Prism.
+* Switching the conversation to English mid-call works.
+
+### Notes for integrators (not bugs)
+
+* Over the SDK's WebSocket the agent streams silence continuously, so turn-taking has to be detected from loudness,
+  not from audio arriving.
+* The agent's text is not streamed to the client during a call; it is available from the analytics transcript API
+  shortly after the call.
+* After a barge-in, the logged text keeps both the cut-off sentence and the restart, while only the restart is spoken.
+
+No new issues from this study.
+

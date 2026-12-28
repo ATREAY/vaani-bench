@@ -193,7 +193,8 @@ Punjabi, Odia and English (8 voices × 11 languages matrix, cross-lingual meanin
 
 ## Status
 
-Build week (Dec 25–30, 2026). Everything above is working; remaining work is the final demo video and write-up.
+Build week (Dec 25–30, 2026). Everything above is working, including the Voice Agents call test; remaining work is the
+final demo video.
 
 ## License
 
