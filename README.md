@@ -1,6 +1,6 @@
 # vaani-bench
 
-![issues found](https://img.shields.io/badge/issues_found-72-d64541) ![audited](https://img.shields.io/badge/key_findings_re--checked-12%2F12-2e8b57) ![languages](https://img.shields.io/badge/languages-11-2d5bd7) ![Sarvam products](https://img.shields.io/badge/Sarvam_products-10-2d5bd7) ![tests](https://img.shields.io/badge/offline_tests-22_passing-2e8b57) ![license](https://img.shields.io/badge/license-MIT-555)
+![issues found](https://img.shields.io/badge/issues_found-71-d64541) ![audited](https://img.shields.io/badge/re--verified_27--28_Dec-38_issues-2e8b57) ![languages](https://img.shields.io/badge/languages-11-2d5bd7) ![Sarvam products](https://img.shields.io/badge/Sarvam_products-10-2d5bd7) ![tests](https://img.shields.io/badge/offline_tests-22_passing-2e8b57) ![license](https://img.shields.io/badge/license-MIT-555)
 
 **An automated stress-testing harness for Indian-language text-to-speech.**
 Built for the Sarvam Year-End Hackathon, *Beta Testers* track, to put **Sarvam's latest TTS model** through its paces before public launch.
@@ -34,8 +34,8 @@ Then open the `report.md` path it prints. Not a programmer? The
 | combine everything into one report | `uv run vaanibench summary` → [REPORT.md](REPORT.md) |
 | run the offline tests | `uv run pytest -q` |
 
-**Results so far:** 72 issues across the latest TTS model, the voice-cloning beta and five other Sarvam products,
-from about 1,650 checked clips; 12 key findings re-confirmed by the auditor. Summary in [REPORT.md](REPORT.md),
+**Results so far:** 71 issues across the latest TTS model, the voice-cloning beta and five other Sarvam products,
+from about 1,650 checked clips; 38 re-verified on 27–28 Dec by the auditor, direct API checks or live calls. Summary in [REPORT.md](REPORT.md),
 dated log in [FINDINGS.md](FINDINGS.md).
 
 ## How it works

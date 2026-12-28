@@ -73,7 +73,7 @@ pronunciation dictionaries and on tags in more languages.
 | 18 | Dictionaries API | Deleting a non-existent dictionary returns HTTP 200 (with `success: false`) instead of 404 |
 | 19 | Docs | Streaming with an unknown dictionary is documented as 500; the API (correctly) returns 404 |
 | 20 | Error messages | The malformed-JSON error gives a bare character offset with no context |
-| 21 | Docs | Omitting `language_code` works (auto-detect) but is undocumented and triggers a quality-check warning |
+| 21 | Docs | Omitting `language_code` works (auto-detect) but is undocumented (the quality-check warning it used to trigger no longer appears, re-checked 28 Dec) |
 | 22 | Speech-to-text | With a mismatched `language_code`, Saaras "transcribe" mode silently **translates** instead of transcribing |
 
 ## 2026-12-25 — Background and deep studies
@@ -170,7 +170,7 @@ bitrate works (32k vs 192k), and WebSocket requests get a clear "not available o
 | # | Area | Type |
 |---|---|---|
 | 47 | Output quality | The last digit of an alphanumeric code can be dropped when a sound tag ends the text (found by the bug-hunting agent) |
-| 48 | Sarvam Translate | One translation model loses a negation / changes a dosage in a medical instruction for some languages (the other model is correct) |
+| 48 | Sarvam Translate | One translation model loses a negation in a medical instruction for some languages (Punjabi still reproduces on 28 Dec; Gujarati now correct; the other model is correct) |
 
 ## 2026-12-26 — Bug-hunting agent rounds, voice cloning round 2, and the rest of the platform
 
@@ -197,7 +197,7 @@ bitrate works (32k vs 192k), and WebSocket requests get a clear "not available o
 | 58 | Translation | Native-script output options handle the rupee symbol inconsistently |
 | 59 | Output quality | A negative amount of money is spoken as a positive one (found by the agent) |
 | 60 | Output quality | Runs of repeated letters (as in masked card numbers) lose characters |
-| 61 | Output quality | An honorific abbreviation in one language is expanded only some of the time |
+| 61 | Withdrawn | Withdrawn on re-check (28 Dec): could not be reproduced in 3 of 3 runs |
 | 62 | Voice cloning (beta) | Expressive markup is read aloud with a cloned voice, without a warning |
 | 63 | Voice cloning (beta) | Unsupported parameters are accepted silently |
 | 64 | Voice cloning (beta) | The latest model's text-normalisation issues also affect cloned voices |
@@ -268,4 +268,12 @@ shorthand, ordinals, Roman numerals, toll-free numbers, OTPs, IFSC/PAN codes, IS
 |---|---|---|
 | 71 | Text normalisation | The Indian "/-" price suffix is read as the word "by" (same slash handling as #25, in the most common Indian price format; English 3/3, Hindi 2/3) |
 | 72 | Text normalisation | Lakh shorthand ("2.5L") is read as "two point five rupees L", so a 2.5-lakh amount sounds like ₹2.50 (English and Hindi, 3/3) |
+
+## 2026-12-28 — Re-verification before reporting
+
+Every issue was re-checked before the full report went to Sarvam. 38 were reproduced again on 27–28 Dec: 21 by the
+auditor (3 runs, 3 listeners, controls clean; #7 by Dictate in 3 of 3 runs), 16 by direct API requests, and #70 in 3 of
+3 live calls. #61 could not be reproduced and is withdrawn.
+#21's warning no longer appears, and #48 still reproduces in Punjabi but not in Gujarati. The rest rely on their
+original runs (listed in the report with run counts and request IDs).
 

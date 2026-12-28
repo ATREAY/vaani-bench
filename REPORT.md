@@ -1,18 +1,18 @@
 # vaani-bench report
 
-Generated 2026-12-28 13:35 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
+Generated 2026-12-28 13:45 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
 
 ## At a glance
 
-* **72 issues** across 7 products; 62 of them in the two beta products.
-* **1,691 audio clips** generated and checked across 39 kinds of study.
-* **Re-checked by the auditor** (last run 20261228-133422): #5 confirmed (3/3), #6 confirmed (3/3), #12 confirmed (3/3), #13 confirmed (3/3), #23 confirmed (3/3), #49 confirmed (3/3), #54 confirmed (3/3), #59 confirmed (3/3), #66 confirmed (3/3), #67 intermittent (1/3), #71 confirmed (3/3), #72 confirmed (3/3). Each claim is re-synthesised and heard by three listeners; controls must stay clean.
+* **71 issues** across 7 products; 61 of them in the two beta products.
+* **1,733 audio clips** generated and checked across 39 kinds of study.
+* **Re-checked by the auditor** (last run 20261228-134252): #5 confirmed (3/3), #6 confirmed (3/3), #12 confirmed (3/3), #13 confirmed (3/3), #23 confirmed (3/3), #49 confirmed (3/3), #54 confirmed (3/3), #59 confirmed (3/3), #66 confirmed (3/3), #67 intermittent (1/3), #71 confirmed (3/3), #72 confirmed (3/3), #24 confirmed (3/3), #25 confirmed (3/3), #32 confirmed (3/3), #33 confirmed (3/3), #35 confirmed (3/3), #36 intermittent (1/3), #47 confirmed (3/3), #55 confirmed (3/3). Each claim is re-synthesised and heard by three listeners; controls must stay clean.
 
 ## Issues by product
 
-### Latest TTS model (47)
+### Latest TTS model (46)
 
-By type: Text normalisation 9, Output quality 8, Tags 4, Error messages 3, Docs 3, Prosody 3, Language support 2, SDK 2, Rate limiting 2, Dictionaries API 2, Localisation 2, Input validation 1, Determinism 1, Loudness 1, Robustness 1, Latency 1, Pronunciation 1, Pronunciation dictionary 1
+By type: Text normalisation 9, Output quality 7, Tags 4, Error messages 3, Docs 3, Prosody 3, Language support 2, SDK 2, Rate limiting 2, Dictionaries API 2, Localisation 2, Input validation 1, Determinism 1, Loudness 1, Robustness 1, Latency 1, Pronunciation 1, Pronunciation dictionary 1
 
 | # | Area | Issue | Audit |
 |---|---|---|---|
@@ -36,28 +36,27 @@ By type: Text normalisation 9, Output quality 8, Tags 4, Error messages 3, Docs 
 | 18 | Dictionaries API | Deleting a non-existent dictionary returns HTTP 200 (with `success: false`) instead of 404 |  |
 | 19 | Docs | Streaming with an unknown dictionary is documented as 500; the API (correctly) returns 404 |  |
 | 20 | Error messages | The malformed-JSON error gives a bare character offset with no context |  |
-| 21 | Docs | Omitting `language_code` works (auto-detect) but is undocumented and triggers a quality-check warning |  |
+| 21 | Docs | Omitting `language_code` works (auto-detect) but is undocumented (the quality-check warning it used to trigger no longer appears, re-checked 28 Dec) |  |
 | 23 | Localisation | The currency symbol is read as the English word "rupees" in several languages, not the native word | confirmed (3/3) |
-| 24 | Text normalisation | A hyphenated alphanumeric code (e.g. a seat number) is merged, which changes its meaning |  |
-| 25 | Text normalisation | A unit slash ("mg/day") is read as "by", and a numeric range dash ("7–10") is dropped |  |
+| 24 | Text normalisation | A hyphenated alphanumeric code (e.g. a seat number) is merged, which changes its meaning | confirmed (3/3) |
+| 25 | Text normalisation | A unit slash ("mg/day") is read as "by", and a numeric range dash ("7–10") is dropped | confirmed (3/3) |
 | 26 | Prosody | English yes/no questions without inversion get little or no rising intonation (Hindi/Bengali do rise) |  |
 | 27 | Prosody | Very short replies in some languages have long trailing silence (up to ~1.5 s) |  |
 | 28 | Prosody | A one-word question is spoken as a statement |  |
 | 29 | Rate limiting | Two different 429 causes share one error code; only the message text tells them apart |  |
 | 30 | Docs | The enforced per-minute limit is higher than documented |  |
 | 31 | Latency | Time to first audio when streaming grows for longer inputs (worst case ~1.9 s) |  |
-| 32 | Text normalisation | Unicode fraction characters are silently dropped |  |
-| 33 | Tags | A sound tag placed inside a word breaks the word, with no warning |  |
+| 32 | Text normalisation | Unicode fraction characters are silently dropped | confirmed (3/3) |
+| 33 | Tags | A sound tag placed inside a word breaks the word, with no warning | confirmed (3/3) |
 | 34 | Tags | A dangling emotion tag at the end of the text is silently ignored (other tag problems do warn) |  |
-| 35 | Pronunciation | A common English word at sentence start is consistently misheard on round trip |  |
-| 36 | Text normalisation | An Indian honorific abbreviation expands inconsistently |  |
-| 47 | Output quality | The last digit of an alphanumeric code can be dropped when a sound tag ends the text (found by the bug-hunting agent) |  |
+| 35 | Pronunciation | A common English word at sentence start is consistently misheard on round trip | confirmed (3/3) |
+| 36 | Text normalisation | An Indian honorific abbreviation expands inconsistently | intermittent (1/3) |
+| 47 | Output quality | The last digit of an alphanumeric code can be dropped when a sound tag ends the text (found by the bug-hunting agent) | confirmed (3/3) |
 | 49 | Output quality | A common Latin-script unit abbreviation inside an Indian-language sentence is read as gibberish (found by the agent) | confirmed (3/3) |
 | 54 | Output quality | A common "number" abbreviation is read as a word that sounds like a different number in some Indian languages (found by the agent) | confirmed (3/3) |
-| 55 | Localisation | Morning/evening markers are dropped from times in Indian-language sentences |  |
+| 55 | Localisation | Morning/evening markers are dropped from times in Indian-language sentences | confirmed (3/3) |
 | 59 | Output quality | A negative amount of money is spoken as a positive one (found by the agent) | confirmed (3/3) |
 | 60 | Output quality | Runs of repeated letters (as in masked card numbers) lose characters |  |
-| 61 | Output quality | An honorific abbreviation in one language is expanded only some of the time |  |
 | 65 | Pronunciation dictionary | Dictionary entries for abbreviations are ignored on the latest model, so the documented workaround can't fix them |  |
 | 66 | Output quality | Superscript and subscript digits (as in square metres or chemical formulas) are silently dropped (found by the agent) | confirmed (3/3) |
 | 67 | Output quality | A short phrase after a laugh tag is sometimes silently dropped (intermittent, about 1 in 3 runs; re-checked by the auditor) | intermittent (1/3) |
@@ -119,7 +118,7 @@ By type: Translation 2, Sarvam Translate 1
 
 | # | Area | Issue | Audit |
 |---|---|---|---|
-| 48 | Sarvam Translate | One translation model loses a negation / changes a dosage in a medical instruction for some languages (the other model is correct) |  |
+| 48 | Sarvam Translate | One translation model loses a negation in a medical instruction for some languages (Punjabi still reproduces on 28 Dec; Gujarati now correct; the other model is correct) |  |
 | 57 | Translation | An error message names a different value than the one sent |  |
 | 58 | Translation | Native-script output options handle the rupee symbol inconsistently |  |
 
@@ -157,8 +156,8 @@ The voice carried every amount, paise value, date and account number the agent w
 | hunt | 262 |
 | voices | 222 |
 | voiceagent | 158 |
+| audit | 129 |
 | matrix | 88 |
-| audit | 87 |
 | contract | 63 |
 | tags | 60 |
 | params | 45 |

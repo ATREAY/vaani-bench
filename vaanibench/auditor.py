@@ -62,12 +62,28 @@ CLAIMS = [
     ("lakh-short-hi", "72", "hi-IN", "ritu_hi_conversation", "कुल खर्च ₹2.5L है।", "absent", ["लाख", "lakh"]),
     ("lakh-short-en", "72", "en-IN", "aparna_en_companion", "The total cost is ₹2.5L.", "absent", ["lakh", "lac"]),
     ("crore-short-en", "pass", "en-IN", "aparna_en_companion", "The budget is ₹1.5 Cr.", "absent", ["crore", "करोड़"]),
+    # re-check of earlier findings that the auditor hadn't covered yet (2026-12-28)
+    # Saaras auto-corrects spelled letters back into "example"; Dictate hears "e x a m p l e" (3/3): check the letters
+    ("url-en", "7", "en-IN", "aparna_en_companion", "Visit www.example.co.in for details.", "present",
+     ["e x a m p l e", "e x a m"]),
+    ("seat-hi", "24", "hi-IN", "ritu_hi_conversation", "आपकी सीट B4-32 है।", "present",
+     ["432", "चार सौ बत्तीस", "four hundred thirty", "चार सौ बत्तिस"]),
+    ("mgday-en", "25", "en-IN", "aparna_en_companion", "Take 5 mg/day for a week.", "present", [" by "]),
+    ("fraction-en", "32", "en-IN", "aparna_en_companion", "Use ½ cup of sugar.", "absent", ["half", "1/2", "½", "one by two"]),
+    ("tagword-en", "33", "en-IN", "aparna_en_companion", "We finally reac[LAUGH]hed the top.", "absent", ["reached"]),
+    ("version-en", "35", "en-IN", "aparna_en_companion", "Version 2.0.1 is now available.", "absent", ["version"]),
+    ("smt-hi", "36", "hi-IN", "ritu_hi_conversation", "Smt. शर्मा कल आएँगी।", "absent", ["श्रीमती", "shrimati", "srimati"]),
+    ("digit-tag-ta", "47", "ta-IN", "gokul_ta_narration", "வாகன எண் TN01-AB45 [COUGH]", "absent",
+     ["45", "ஃபார்ட்டி ஃபைவ்", "ஃபோர்ட்டி ஃபைவ்", "நாற்பத்தைந்து", "forty five", "four five", "ஃபோர் ஃபைவ்"]),
+    ("ampm-hi", "55", "hi-IN", "ritu_hi_conversation", "मीटिंग 9 am से 5 pm तक है।", "absent",
+     ["सुबह", "शाम", "am", "pm", "एएम", "पीएम", "a.m", "p.m", "ए एम", "पी एम"]),
+    ("dr-pa", "61", "pa-IN", "harpreet_pa_narration", "ਡਾ. ਸਿੰਘ ਕੱਲ੍ਹ ਆਉਣਗੇ।", "absent", ["ਡਾਕਟਰ", "doctor", "ਡਾਕਟਰ"]),
     ("control-crore-en", "control", "en-IN", "aparna_en_companion", "The budget is ₹1.5 crore.", "absent",
      ["crore", "करोड़"]),
 ]
 
 # findings reported as intermittent: any reproduction counts as consistent with the report
-INTERMITTENT = {"67"}
+INTERMITTENT = {"67", "36", "47", "61"}
 
 
 def norm(s: str | None) -> str:

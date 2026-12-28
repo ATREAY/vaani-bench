@@ -31,7 +31,9 @@ PRODUCT_OF_AREA = {
 # finding number -> auditor claim id (see auditor.CLAIMS)
 AUDITED = {"5": "clap-spoken-en", "6": "ssml-spoken-en", "12": "html-entity-en", "13": "markdown-en",
            "23": "rupee-word-ta", "49": "sqft-hi", "54": "no-dot-hi", "59": "minus-rupee-en",
-           "66": "superscript-en", "67": "laugh-tail-ta", "71": "slash-dash-en", "72": "lakh-short-en"}
+           "66": "superscript-en", "67": "laugh-tail-ta", "71": "slash-dash-en", "72": "lakh-short-en",
+           "24": "seat-hi", "25": "mgday-en", "32": "fraction-en", "33": "tagword-en",
+           "35": "version-en", "36": "smt-hi", "47": "digit-tag-ta", "55": "ampm-hi"}
 
 
 def findings() -> list[dict]:
@@ -43,6 +45,8 @@ def findings() -> list[dict]:
         if m and m.group(1) not in seen:
             seen.add(m.group(1))
             area = m.group(2).strip()
+            if area == "Withdrawn":  # kept in the log for numbering, not counted as an issue
+                continue
             default = "Instant Voice Cloning (beta)" if "Voice Cloning" in section else "Latest TTS model"
             rows.append({"n": int(m.group(1)), "area": area, "text": m.group(3).strip(),
                          "product": PRODUCT_OF_AREA.get(area, default)})
