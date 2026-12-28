@@ -37,6 +37,7 @@ COMMANDS: dict[str, tuple[str, str, str]] = {
     "dictionary":   ("dictprobe",    "pronunciation dictionary x expressive tags", "~0.6k"),
     "edges":        ("edges3",       "REST vs stream parity, dictionary workaround, odd inputs", "~1k"),
     "tokenfactory": ("tokenfactory", "Token Factory contract: seeds, reasoning, decisions, embeddings", "0 TTS"),
+    "agent": ("voiceagent", "Voice Agents: call the agent, check its voice and the bill numbers", "~300 chars + agent minutes"),
     "stt":          ("sttprobe",     "Saaras modes, timestamps, keyterms, diarization", "0 TTS"),
     "summary":      ("summary",      "combine every study into results/SUMMARY.md", "0"),
     "site":         ("site",         "rebuild the static results site in docs/", "0"),

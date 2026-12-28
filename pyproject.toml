@@ -5,6 +5,7 @@ description = "Automated stress-testing for Indian-language text-to-speech (Sarv
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
+    "sarvam-conv-ai-sdk>=1.1.1",
     "sarvamai==0.1.54a1",
 ]
 

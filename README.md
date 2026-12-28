@@ -1,6 +1,6 @@
 # vaani-bench
 
-![issues found](https://img.shields.io/badge/issues_found-69-d64541) ![audited](https://img.shields.io/badge/key_findings_re--checked-10%2F10-2e8b57) ![languages](https://img.shields.io/badge/languages-11-2d5bd7) ![Sarvam products](https://img.shields.io/badge/Sarvam_products-9-2d5bd7) ![tests](https://img.shields.io/badge/offline_tests-18_passing-2e8b57) ![license](https://img.shields.io/badge/license-MIT-555)
+![issues found](https://img.shields.io/badge/issues_found-69-d64541) ![audited](https://img.shields.io/badge/key_findings_re--checked-10%2F10-2e8b57) ![languages](https://img.shields.io/badge/languages-11-2d5bd7) ![Sarvam products](https://img.shields.io/badge/Sarvam_products-10-2d5bd7) ![tests](https://img.shields.io/badge/offline_tests-22_passing-2e8b57) ![license](https://img.shields.io/badge/license-MIT-555)
 
 **An automated stress-testing harness for Indian-language text-to-speech.**
 Built for the Sarvam Year-End Hackathon, *Beta Testers* track, to put **Sarvam's latest TTS model** through its paces before public launch.
@@ -80,6 +80,7 @@ Every product has a job in the harness; none is called just to be listed.
 | **Sarvam Translate / Mayura** | generates the same test in 10 Indian languages and translates transcripts back to check meaning | `crosslingual.py` |
 | **Document AI** | parses printed notices (PDF) for the "read this notice aloud" test | `docread.py` |
 | **Content Studio** (Instant Voice Cloning API) | beta voice-cloning study: create voices, cross-lingual cloning, QC, streaming, watermark | `cloning.py` |
+| **Voice Agents** (Samvaad: Python SDK + analytics API) | real voice calls to a bill-reminder agent: the caller is voiced by the model under test, the agent's speech is checked for the bill's rupees, paise and due date | `voiceagent.py` |
 
 ## Test suite (`core`, 78 cases)
 
@@ -130,6 +131,18 @@ quality checks, cross-lingual generation scored with Saaras + Prism, speaker pit
 every documented validation error, QC latency, streaming, watermark detection and clean-up. Reference clips are stock
 TTS voices, not real people.
 
+### Voice Agents: does the voice hold up in a real call?
+
+`uv run vaanibench agent` places live voice calls to a Sarvam Voice Agent (a fictional electricity company's
+bill-reminder agent, "Vaani Power"). Each call injects a bill as agent variables (amount with paise, due date, account
+number). vaani-bench plays the caller: its lines are spoken by the TTS model under test and streamed in as audio
+through the Voice Agents Python SDK. The agent's replies are recorded, its own text is fetched from the analytics API,
+and for every turn Saaras + Prism check that the voice said what the agent wrote and that the rupees, the paise and the
+date came through. Turns where the caller cut the agent off are recognised, so they aren't miscounted as voice errors.
+
+First run (3 calls, Hindi and English, including a lakh amount and a mid-call switch to English): the agent's voice
+carried every amount, paise value, date and account number correctly.
+
 ### Autonomous bug hunter
 
 `uv run vaanibench hunt --rounds 4 --budget 2000` — Sarvam 105B acts as a QA engineer: it reads the
@@ -172,8 +185,8 @@ Punjabi, Odia and English (8 voices × 11 languages matrix, cross-lingual meanin
 
 ## Tests and reliability
 
-* `uv run pytest -q` runs 18 offline tests of the parts that decide what counts as a bug: error rates, tag handling,
-  which language the listener is told, the auditor's voting rule and the site's diff marks.
+* `uv run pytest -q` runs 22 offline tests of the parts that decide what counts as a bug: error rates, tag handling,
+  which language the listener is told, the auditor's voting rule, the site's diff marks and the voice-agent bill check.
 * Every reported bug goes through the auditor before it is called confirmed, and intermittent ones are labelled.
 * A first-time-user test (Checkpoint 3) showed the results page was full of jargon; it now opens with a plain-language
   verdict, a glossary, and a plain "real mistake / same words written differently" label under every clip.

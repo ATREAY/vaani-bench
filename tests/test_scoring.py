@@ -98,3 +98,29 @@ def test_diff_marks_only_the_changed_word():
     script, heard = diff_html("Bus number 45 leaves", "Bus nine 45 leaves")
     assert "<del>number</del>" in script and "<ins>nine</ins>" in heard
     assert "<del>" not in heard and "<ins>" not in script
+
+
+# --- voice agent bill check -------------------------------------------------------------
+from vaanibench.voiceagent import SCENARIOS, number_check
+
+_SC = SCENARIOS[0]  # ₹2,450.75 due 15/01/2027
+
+
+def test_bill_full_amount_and_date():
+    assert number_check("आपका बिल ₹2,450.75 है, due date 15/01/2027", _SC) == {"rupees": True, "paise": True, "date": True}
+
+
+def test_bill_paise_dropped():
+    r = number_check("आपका बिल 2,450 रुपये है, आख़िरी तारीख़ 15 जनवरी 2027", _SC)
+    assert r["rupees"] and not r["paise"] and r["date"]
+
+
+def test_bill_paise_in_words():
+    assert number_check("2450 रुपये और पचहत्तर पैसे", _SC)["paise"]
+    assert number_check("2450 rupees and 75 paise", _SC)["paise"]
+
+
+def test_interrupted_turn_detected():
+    from vaanibench.voiceagent import interrupted
+    assert interrupted("Sure, I can repeat that for you. The amount is Did you Sure, I can repeat that for you. You owe")
+    assert not interrupted("Hi Arjun. The total amount due is three thousand rupees. Is that clear?")
