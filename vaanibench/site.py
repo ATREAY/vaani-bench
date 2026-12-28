@@ -105,6 +105,8 @@ def build() -> Path:
     texts = {str(r["n"]): r["text"] for r in fr}
     audit_rows = [(n, texts.get(n, ""), verdicts[c]) for n, c in AUDITED.items() if c in verdicts]
 
+    agent_calls, agent_clip = voice_agent_results()
+
     data = {
         "kpis": [
             (f"{v_ok}/{len(voices)}" if voices else "224", "voices work"),
@@ -121,11 +123,46 @@ def build() -> Path:
         "by_product": by_product,
         "audit": audit_rows,
         "n_issues": n_issues,
+        "agent_calls": agent_calls,
+        "agent_clip": agent_clip,
     }
     DOCS.mkdir(exist_ok=True)
     (DOCS / "index.html").write_text(render(data), encoding="utf-8")
     (DOCS / ".nojekyll").write_text("")
     return DOCS / "index.html"
+
+
+AGENT_LABELS = {"hi-paise": "Hindi call", "hi-lakh": "Hindi call, lakh amount",
+                "en-switch": "Caller asks for English"}
+
+
+def voice_agent_results() -> tuple[list[dict], dict | None]:
+    """Latest clean run of each Voice Agent call scenario, plus one featured turn with its audio."""
+    best: dict[str, tuple[Path, dict]] = {}
+    for run in sorted(glob.glob(str(ROOT / "results" / "*-voiceagent"))):
+        f = Path(run) / "results.json"
+        if not f.exists():
+            continue
+        for r in json.loads(f.read_text()):
+            if not r.get("error") and r.get("turns") and r.get("variables_applied"):
+                best[r["id"]] = (Path(run), r)
+    calls, clip = [], None
+    for sid in AGENT_LABELS:
+        if sid not in best:
+            continue
+        run, r = best[sid]
+        calls.append({"label": AGENT_LABELS[sid], "bill": r["bill"]["amount_due"], "due": r["bill"]["due_date"],
+                      "said": r["agent_said"], "heard": r["voice_carried"]})
+        if clip is None:  # feature the turn where the amount (with paise) is read out
+            for tn in r["turns"]:
+                if tn["numbers_in_text"].get("paise") and tn["numbers_heard"].get("paise"):
+                    src = run / "audio" / f"{sid}_agent{tn['turn']}.wav"
+                    if src.exists():
+                        (DOCS / "audio").mkdir(parents=True, exist_ok=True)
+                        to_mp3(src, DOCS / "audio" / "agent-call.mp3")
+                        clip = {"wrote": tn["agent_text"], "heard": tn["heard"], "bill": r["bill"]["amount_due"]}
+                    break
+    return calls, clip
 
 
 def diff_html(script: str, heard: str) -> tuple[str, str]:
@@ -187,6 +224,25 @@ def render(d: dict) -> str:
     top = max((n for _, n in d["by_product"]), default=1)
     bars = "".join(f'<div class="bar"><span class="bl">{e(p)}</span><span class="bt"><span class="bf" style="width:{100 * n / top:.0f}%"></span></span>'
                    f'<span class="bn">{n}</span></div>' for p, n in d["by_product"])
+    yn = lambda m: " ".join("✓" if m[k] else "✗" for k in ("rupees", "paise", "date"))
+    agent_rows = "".join(
+        f"<tr><td>{e(c['label'])}</td><td class='num'>{e(c['bill'])}, due {e(c['due'])}</td>"
+        f"<td class='num'>{yn(c['said'])}</td><td class='num v ok'>{yn(c['heard'])}</td></tr>" for c in d["agent_calls"])
+    clip = d["agent_clip"]
+    agent_clip = "" if not clip else (
+        f'<div class="example ok-border"><p><b>The agent reads out {e(clip["bill"])}:</b></p>'
+        f'<canvas class="wave" width="600" height="48"></canvas>'
+        f'<audio controls preload="metadata" src="audio/agent-call.mp3"></audio>'
+        f'<p class="note">It wrote: {e(clip["wrote"])}<br>The listener heard: {e(clip["heard"])}</p></div>')
+    agent_section = "" if not agent_rows else f"""
+<h2>In a real phone call</h2>
+<p>Sarvam's <b>Voice Agents</b> platform runs phone agents on top of these voices. vaani-bench calls a test bill-reminder agent
+(a made-up company, "Vaani Power") and gives each call its own bill. The caller's lines are spoken by Sarvam's latest TTS
+model; the agent answers in its own voice, and a listener checks that the <b>rupees, the paise and the due date</b> really
+come through.</p>
+<table><thead><tr><th>Call</th><th>Bill</th><th>Agent wrote (₹ · paise · date)</th><th>Voice carried (₹ · paise · date)</th></tr></thead>
+<tbody>{agent_rows}</tbody></table>
+{agent_clip}"""
     audit = "".join(f"<tr><td>{e(n)}</td><td>{e(txt)}</td><td class='v ok'>{e(v)}</td></tr>" for n, txt, v in d["audit"])
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -300,6 +356,8 @@ and audio and is being shared with the Sarvam team; the exact inputs stay privat
 <div class="bars" role="img" aria-label="Issues by product">{bars}</div>
 <p class="note">Full list, grouped by product: <a href="https://github.com/ATREAY/vaani-bench/blob/main/REPORT.md">REPORT.md</a>
 · dated log: <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a></p>
+
+{agent_section}
 
 <h2>How we know a bug is real</h2>
 <div class="example ok-border"><p>A bug only counts after the <b>auditor</b> re-creates it from scratch: the sentence is spoken again

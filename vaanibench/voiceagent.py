@@ -180,6 +180,8 @@ def _caller_voice(lang: str) -> str | None:
 
 async def run_call(s: Sarvam, sc: dict, env: dict, out: Path, quiet_s: float = 2.2,
                    turn_timeout: float = 30.0) -> dict:
+    import logging
+    logging.getLogger("sarvam_conv_ai_sdk").setLevel(logging.ERROR)
     from pydantic import SecretStr
     from sarvam_conv_ai_sdk import AsyncSamvaadAgent, InteractionConfig, InteractionType, Role
     from sarvam_conv_ai_sdk.messages.types import UserIdentifierType
@@ -265,9 +267,17 @@ async def run_call(s: Sarvam, sc: dict, env: dict, out: Path, quiet_s: float = 2
         if not await agent.wait_for_connect(timeout=15.0):
             return {"id": sc["id"], "error": "could not connect (check IDs and that the agent is committed)"}
         interaction_id = agent.get_interaction_id()
+        print("  connected; the agent speaks first", flush=True)
         pump = asyncio.create_task(pump_silence())
+
+        def said():
+            t = turns[-1] if turns else None
+            return round(len(_trim(bytes(t.audio))) / (2 * RATE), 1) if t else 0.0
+
         await wait_for_reply()  # the agent greets first
-        for pcm in caller_pcm:
+        print(f"  agent  : spoke {said()} s", flush=True)
+        for line, pcm in zip(sc["caller"], caller_pcm):
+            print(f"  caller : {line}", flush=True)
             turns.append(Turn())  # whatever the agent says next belongs to a new turn
             async with sending:
                 for i in range(0, len(pcm), FRAME):
@@ -279,6 +289,7 @@ async def run_call(s: Sarvam, sc: dict, env: dict, out: Path, quiet_s: float = 2
                         ended.set(); break
                     await asyncio.sleep(0.02)
             await wait_for_reply()
+            print(f"  agent  : spoke {said()} s", flush=True)
             if ended.is_set() or not agent.is_connected():
                 break
         await asyncio.sleep(1.0)
@@ -291,6 +302,7 @@ async def run_call(s: Sarvam, sc: dict, env: dict, out: Path, quiet_s: float = 2
         except Exception:
             pass
 
+    print("  call ended; fetching the agent's text and checking each reply with Saaras + Prism ...", flush=True)
     # 2. The agent's own words: the live session doesn't stream them, the call-history API does.
     written = fetch_agent_lines(env, interaction_id) if interaction_id else []
     for x in turns:

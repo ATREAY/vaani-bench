@@ -303,6 +303,16 @@ and audio and is being shared with the Sarvam team; the exact inputs stay privat
 <p class="note">Full list, grouped by product: <a href="https://github.com/ATREAY/vaani-bench/blob/main/REPORT.md">REPORT.md</a>
 · dated log: <a href="https://github.com/ATREAY/vaani-bench/blob/main/FINDINGS.md">FINDINGS.md</a></p>
 
+
+<h2>In a real phone call</h2>
+<p>Sarvam's <b>Voice Agents</b> platform runs phone agents on top of these voices. vaani-bench calls a test bill-reminder agent
+(a made-up company, "Vaani Power") and gives each call its own bill. The caller's lines are spoken by Sarvam's latest TTS
+model; the agent answers in its own voice, and a listener checks that the <b>rupees, the paise and the due date</b> really
+come through.</p>
+<table><thead><tr><th>Call</th><th>Bill</th><th>Agent wrote (₹ · paise · date)</th><th>Voice carried (₹ · paise · date)</th></tr></thead>
+<tbody><tr><td>Hindi call</td><td class='num'>₹2,450.75, due 15/01/2027</td><td class='num'>✓ ✓ ✓</td><td class='num v ok'>✓ ✓ ✓</td></tr><tr><td>Hindi call, lakh amount</td><td class='num'>₹1,24,509.50, due 01/02/2027</td><td class='num'>✓ ✓ ✓</td><td class='num v ok'>✓ ✓ ✓</td></tr><tr><td>Caller asks for English</td><td class='num'>₹3,099.25, due 20/01/2027</td><td class='num'>✓ ✓ ✓</td><td class='num v ok'>✓ ✓ ✓</td></tr></tbody></table>
+<div class="example ok-border"><p><b>The agent reads out ₹2,450.75:</b></p><canvas class="wave" width="600" height="48"></canvas><audio controls preload="metadata" src="audio/agent-call.mp3"></audio><p class="note">It wrote: जी, आपका कुल amount दो हज़ार चार सौ पचास रुपये और पचहत्तर paise बाकी है। क्या आपको यह amount clear है?<br>The listener heard: जी, आपका कुल अमाउंट 2450 रुपये और 75 पैसे बाकी है। क्या आपको यह अमाउंट क्लियर है?</p></div>
+
 <h2>How we know a bug is real</h2>
 <div class="example ok-border"><p>A bug only counts after the <b>auditor</b> re-creates it from scratch: the sentence is spoken again
 several times and three separate AI listeners write down what they hear. It is confirmed only if at least two listeners agree
