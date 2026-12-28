@@ -1,6 +1,6 @@
 # vaani-bench
 
-![issues found](https://img.shields.io/badge/issues_found-69-d64541) ![audited](https://img.shields.io/badge/key_findings_re--checked-10%2F10-2e8b57) ![languages](https://img.shields.io/badge/languages-11-2d5bd7) ![Sarvam products](https://img.shields.io/badge/Sarvam_products-10-2d5bd7) ![tests](https://img.shields.io/badge/offline_tests-22_passing-2e8b57) ![license](https://img.shields.io/badge/license-MIT-555)
+![issues found](https://img.shields.io/badge/issues_found-70-d64541) ![audited](https://img.shields.io/badge/key_findings_re--checked-10%2F10-2e8b57) ![languages](https://img.shields.io/badge/languages-11-2d5bd7) ![Sarvam products](https://img.shields.io/badge/Sarvam_products-10-2d5bd7) ![tests](https://img.shields.io/badge/offline_tests-22_passing-2e8b57) ![license](https://img.shields.io/badge/license-MIT-555)
 
 **An automated stress-testing harness for Indian-language text-to-speech.**
 Built for the Sarvam Year-End Hackathon, *Beta Testers* track, to put **Sarvam's latest TTS model** through its paces before public launch.
@@ -34,8 +34,8 @@ Then open the `report.md` path it prints. Not a programmer? The
 | combine everything into one report | `uv run vaanibench summary` → [REPORT.md](REPORT.md) |
 | run the offline tests | `uv run pytest -q` |
 
-**Results so far:** 69 issues across the latest TTS model, the voice-cloning beta and four other Sarvam products,
-from about 1,500 checked clips; 10 key findings re-confirmed by the auditor. Summary in [REPORT.md](REPORT.md),
+**Results so far:** 70 issues across the latest TTS model, the voice-cloning beta and five other Sarvam products,
+from about 1,650 checked clips; 10 key findings re-confirmed by the auditor. Summary in [REPORT.md](REPORT.md),
 dated log in [FINDINGS.md](FINDINGS.md).
 
 ## How it works
@@ -142,6 +142,11 @@ date came through. Turns where the caller cut the agent off are recognised, so t
 
 First run (3 calls, Hindi and English, including a lakh amount and a mid-call switch to English): the agent's voice
 carried every amount, paise value, date and account number correctly.
+
+`uv run vaanibench agent --hard` sends known weak spots through the whole agent: a credit (negative bill), 5 paise on
+₹10 lakh, ₹1,500.00, an ambiguous dd/mm date, an account number with leading zeros, and a caller who switches to Tamil.
+All passed except one, confirmed in 3 of 3 calls: **a credit of ₹350.50 loses its minus sign, so the agent asks the
+customer to pay it** (issue 70).
 
 ### Autonomous bug hunter
 

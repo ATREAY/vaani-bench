@@ -231,6 +231,8 @@ company, "Vaani Power"), with the caller voiced by the latest TTS model and a bi
 * Three calls (Hindi; Hindi with a lakh amount; a caller who switches the call to English): the agent's voice carried
   every amount, paise value, due date and 10-digit account number correctly, as heard by Saaras and checked by Prism.
 * Switching the conversation to English mid-call works.
+* Hard calls that also passed: 5 paise on ₹10 lakh (not "50 paise"), ₹1,500.00 (no "00 paise"), an account number with
+  leading zeros, an Indian dd/mm due date (03/04 read as 3 April), and a caller who switches the call to Tamil.
 
 ### Notes for integrators (not bugs)
 
@@ -240,5 +242,12 @@ company, "Vaani Power"), with the caller voiced by the latest TTS model and a bi
   shortly after the call.
 * After a barge-in, the logged text keeps both the cut-off sentence and the restart, while only the restart is spoken.
 
-No new issues from this study.
+### New issue reported to the team
+
+| # | Area | Issue |
+|---|---|---|
+| 70 | Voice Agents | A negative amount (a credit) passed to the agent is read without its minus sign, so a customer who is owed money is told to pay it (3 of 3 calls) |
+
+Unconfirmed lead (not counted): in one Tamil call the listener heard 2,480 where the agent wrote 2,450; it did not repeat
+in two re-runs.
 

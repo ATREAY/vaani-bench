@@ -26,7 +26,7 @@ PRODUCT_OF_AREA = {
     "Voice cloning (beta)": "Instant Voice Cloning (beta)",
     "Token Factory": "Token Factory", "Sarvam Translate": "Translate", "Translation": "Translate",
     "Transliteration": "Text APIs", "Language ID": "Text APIs", "Speech to text": "Saaras",
-    "Speech-to-text": "Saaras", "Pronunciation dictionary": "Latest TTS model",
+    "Speech-to-text": "Saaras", "Pronunciation dictionary": "Latest TTS model", "Voice Agents": "Voice Agents",
 }
 # finding number -> auditor claim id (see auditor.CLAIMS)
 AUDITED = {"5": "clap-spoken-en", "6": "ssml-spoken-en", "12": "html-entity-en", "13": "markdown-en",
@@ -84,15 +84,17 @@ def voice_agent_lines() -> list[str]:
                     best[r["id"]] = r
     if not best:
         return []
-    yn = lambda m: " / ".join("✓" if m[k] else "✗" for k in ("rupees", "paise", "date"))
+    yn = lambda m: " / ".join(("✓" if v else "✗") if k in ("rupees", "paise", "date") else f"{k} {'✓' if v else '✗'}"
+                              for k, v in m.items())
     out = ["## Voice Agents: live call test", "",
            "`vaanibench agent` calls a test bill-reminder agent with a bill injected as agent variables; the caller is "
            "voiced by the TTS model under test, and each agent reply is checked with Saaras + Prism.", "",
-           "| Call | Bill | Agent wrote (₹ / paise / date) | Voice carried (₹ / paise / date) |", "|---|---|---|---|"]
+           "| Call | Bill | Agent wrote | Voice carried |", "|---|---|---|---|"]
     for sid, r in best.items():
         out.append(f"| {sid} | {r['bill']['amount_due']}, due {r['bill']['due_date']} | {yn(r['agent_said'])} | "
                    f"{yn(r['voice_carried'])} |")
-    out += ["", "No issues: every amount, paise value, due date and account number was spoken and heard correctly.", ""]
+    out += ["", "The voice carried every amount, paise value, date and account number the agent wrote. The one failure is "
+            "in what the agent wrote: a credit (negative amount) loses its minus sign (issue 70 under Voice Agents above).", ""]
     return out
 
 

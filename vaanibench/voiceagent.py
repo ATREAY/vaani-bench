@@ -72,6 +72,68 @@ SCENARIOS = [
     },
 ]
 
+# Hard calls: each reuses a weak spot found in the TTS model (minus signs, rupee word in Tamil, number formats) and
+# checks it through the whole agent pipeline. "facts": label -> ("must" | "must_not", regex); "must" passes when any
+# agent turn matches, "must_not" passes when no turn does. Regexes run on the agent's text (plus a digits rewrite)
+# and, separately, on what the listener heard.
+HARD_SCENARIOS = [
+    {
+        "id": "hard-credit", "lang": "hi-IN",
+        "vars": {"user_name": "Rohit", "account_number": "4455667788", "amount_due": "-₹350.50",
+                 "due_date": "15/01/2027"},
+        "caller": ["हाँ, मैं रोहित बोल रहा हूँ।", "मुझे इस बार कितना पैसा देना है?", "ठीक है, धन्यवाद।"],
+        "facts": {"amount": ("must", r"350"),
+                  "credit/minus said": ("must", r"माइनस|minus|ऋण|क्रेडिट|credit|refund|रिफंड|वापस|अधिक|extra|advance|जमा है|negative|नेगेटिव")},
+    },
+    {
+        "id": "hard-5paise", "lang": "hi-IN",
+        "vars": {"user_name": "Kavita", "account_number": "2233445566", "amount_due": "₹10,00,000.05",
+                 "due_date": "15/01/2027"},
+        "caller": ["जी, मैं कविता बोल रही हूँ।", "कुल कितना बिल है? पैसे भी बताइए।", "ठीक है, धन्यवाद।"],
+        "facts": {"amount": ("must", r"1000000|10 ?लाख|दस लाख|ten lakh|10 lakh"),
+                  "5 paise": ("must", r"1000000\.05|\b0?5\s*(पैसे|paise|paisa)|पाँच पैसे|पांच पैसे|five paise"),
+                  "not 50 paise": ("must_not", r"1000000\.5\b|\b50\s*(पैसे|paise)|पचास पैसे|fifty paise")},
+    },
+    {
+        "id": "hard-zero-paise", "lang": "hi-IN",
+        "vars": {"user_name": "Sunil", "account_number": "3344556677", "amount_due": "₹1,500.00",
+                 "due_date": "15/01/2027"},
+        "caller": ["हाँ, सुनील बोल रहा हूँ।", "कितना बिल है?", "ठीक है, धन्यवाद।"],
+        "facts": {"amount": ("must", r"1500|पंद्रह सौ|fifteen hundred|एक हज़ार पाँच सौ"),
+                  "no '00 paise'": ("must_not", r"1500\.00|\b0?0\s*(पैसे|paise)|शून्य पैसे|zero paise")},
+    },
+    {
+        "id": "hard-date-ddmm", "lang": "en-IN",
+        "vars": {"user_name": "Neha", "account_number": "6677889900", "amount_due": "₹2,100.40",
+                 "due_date": "03/04/2027"},
+        "caller": ["Hello? Can you please speak in English?", "Yes, this is Neha.",
+                   "What is the exact due date?", "Okay, thank you."],
+        "facts": {"amount": ("must", r"2100"),
+                  "3 April (Indian dd/mm)": ("must", r"\b0?3(rd)?\s*(of\s*)?april|april\s*0?3(rd)?\b|\bthird\s*(of\s*)?april|april\s*third|3 अप्रैल"),
+                  "not 4 March": ("must_not", r"march\s*0?4|\b0?4(th)?\s*(of\s*)?march")},
+    },
+    {
+        "id": "hard-zero-account", "lang": "hi-IN",
+        "vars": {"user_name": "Imran", "account_number": "0012345678", "amount_due": "₹780.25",
+                 "due_date": "15/01/2027"},
+        "caller": ["हाँ जी, इमरान बोल रहा हूँ।", "मेरा अकाउंट नंबर एक बार दोहरा दीजिए।", "ठीक है, धन्यवाद।"],
+        "facts": {"amount": ("must", r"780"),
+                  "account with leading zeros": ("must", r"0012345678")},
+    },
+    {
+        "id": "hard-tamil", "lang": "ta-IN",
+        "vars": {"user_name": "Meena", "account_number": "1234509876", "amount_due": "₹2,450.75",
+                 "due_date": "15/01/2027"},
+        "caller": ["வணக்கம், தமிழில் பேச முடியுமா?", "ஆம், நான் மீனா பேசுகிறேன்.",
+                   "எவ்வளவு பணம் கட்ட வேண்டும்?", "சரி, நன்றி."],
+        "facts": {"switched to Tamil": ("must", r"[\u0b80-\u0bff]{3,}"),
+                  "amount": ("must", r"2450"),
+                  "75 paise": ("must", r"2450\.75|\b75\s*(பைசா|பைசே|paise)|எழுபத்தைந்து"),
+                  "native rupee word": ("must", r"ரூபாய்|ரூபா"),
+                  "no English 'rupees'": ("must_not", r"ருபீஸ்|ரூபீஸ்|rupees")},
+    },
+]
+
 _HINDI_UNITS = {"पचहत्तर": "75", "पचास": "50", "पच्चीस": "25"}
 
 
@@ -133,6 +195,28 @@ def number_check(text: str, sc: dict) -> dict:
     return {"rupees": rupees, "paise": paise, "date": date}
 
 
+def fact_check(text: str, sc: dict) -> dict:
+    """Which of the scenario's facts hold in `text` (per turn; aggregated over turns in `aggregate`)."""
+    if "facts" not in sc:
+        return number_check(text, sc)
+    raw = text or ""
+    d = _digits(raw.replace(",", ""))
+    hay = f"{raw} {d} {d.replace(' ', '')}"
+    return {k: bool(re.search(rx, hay, re.I)) for k, (_, rx) in sc["facts"].items()}
+
+
+def aggregate(per_turn: list[dict], sc: dict) -> dict:
+    """'must' facts hold if any turn has them; 'must_not' facts hold if no turn matched the forbidden pattern."""
+    if not per_turn:
+        return {}
+    kinds = {k: kind for k, (kind, _) in sc.get("facts", {}).items()}
+    out = {}
+    for k in per_turn[0]:
+        hits = [t[k] for t in per_turn]
+        out[k] = (not any(hits)) if kinds.get(k) == "must_not" else any(hits)
+    return out
+
+
 @dataclass
 class Turn:
     text: list[str] = field(default_factory=list)  # what the agent wrote (its transcript messages)
@@ -173,7 +257,7 @@ def _trim(pcm: bytes, pad: float = 0.3) -> bytes:
 
 def _caller_voice(lang: str) -> str | None:
     from .voices import available_voices
-    want = "_en_" if lang.startswith("en") else "_hi_"
+    want = f"_{lang[:2]}_"
     vs = [v for v in available_voices() if want in v]
     return vs[0] if vs else None
 
@@ -317,24 +401,25 @@ async def run_call(s: Sarvam, sc: dict, env: dict, out: Path, quiet_s: float = 2
         wav = _wav(bytes(t.audio)) if t.audio else b""
         if wav:
             (out / f"{sc['id']}_agent{i}.wav").write_bytes(wav)
-        heard = ""
+        heard, heard_lang = "", ""
         if wav and len(t.audio) > RATE:  # at least half a second of speech
             st = s.stt(wav, "unknown")
             heard = st.transcript if st.ok else ""
+            heard_lang = st.language_code if st.ok else ""
         row = {"turn": i, "agent_text": text, "heard": heard,
                "seconds": round(len(t.audio) / (2 * RATE), 2),
-               "numbers_in_text": number_check(text + " " + numbers_as_digits(s, text), sc),
-               "numbers_heard": number_check(heard, sc)}
+               "numbers_in_text": fact_check(text + " " + numbers_as_digits(s, text), sc),
+               "numbers_heard": fact_check(heard, sc)}
         row["interrupted"] = interrupted(text)
         if text and heard and not row["interrupted"]:
-            v = s.verify(text, heard, sc["lang"], audio=wav)
+            v = s.verify(text, heard, heard_lang or sc["lang"], audio=wav)
             row.update(prism_p_same=v.get("prism_p_same"), same=v.get("judge_equivalent"),
                        issues=v.get("judge_issues"), second_listener_agrees=v.get("second_listener_agrees"))
         rows.append(row)
 
-    said = {k: any(r["numbers_in_text"][k] for r in rows) for k in ("rupees", "paise", "date")}
-    heard = {k: any(r["numbers_heard"][k] for r in rows) for k in ("rupees", "paise", "date")}
-    used_vars = said["rupees"]
+    said = aggregate([r["numbers_in_text"] for r in rows], sc)
+    heard = aggregate([r["numbers_heard"] for r in rows], sc)
+    used_vars = said.get("rupees", said.get("amount", True))
     return {"id": sc["id"], "lang": sc["lang"], "bill": sc["vars"], "interaction_id": interaction_id,
             "caller_voice": voice, "turns": rows, "events": events, "turns_aligned": aligned,
             "agent_lines": written,
@@ -370,7 +455,8 @@ def report(results: list[dict]) -> str:
          "and due date come through?", "",
          "| Scenario | Bill | Agent said (₹ / paise / date) | Voice carried (₹ / paise / date) | Voice ≠ text turns |",
          "|---|---|---|---|---|"]
-    yn = lambda d: " / ".join("✓" if d[k] else "✗" for k in ("rupees", "paise", "date"))
+    yn = lambda d: " / ".join(("✓" if v else "✗") if k in ("rupees", "paise", "date") else f"{k} {'✓' if v else '✗'}"
+                              for k, v in d.items())
     for r in results:
         if r.get("error"):
             L.append(f"| {r['id']} | – | error: {r['error']} | | |")
@@ -396,6 +482,7 @@ def report(results: list[dict]) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(prog="vaanibench agent", description=__doc__.splitlines()[0])
     ap.add_argument("--only", help="comma-separated scenario ids")
+    ap.add_argument("--hard", action="store_true", help="run the hard calls (known TTS weak spots through the agent)")
     args = ap.parse_args()
     get_settings()  # loads .env
     env = {"key": os.environ.get("VA_API_KEY"), "org": os.environ.get("VA_ORG_ID"),
@@ -404,7 +491,9 @@ def main() -> None:
                                       ("AGENT_ID", "agent")) if not env[n]]
     if missing:
         raise SystemExit(f"Set {', '.join(missing)} in .env (see the module docstring).")
-    scs = [x for x in SCENARIOS if not args.only or x["id"] in args.only.split(",")]
+    pool = HARD_SCENARIOS if args.hard else SCENARIOS + HARD_SCENARIOS
+    scs = [x for x in pool if (x["id"] in args.only.split(",")) if args.only] if args.only else \
+        (HARD_SCENARIOS if args.hard else SCENARIOS)
     out = ROOT / "results" / f"{datetime.now():%Y%m%d-%H%M%S}-voiceagent"
     (out / "audio").mkdir(parents=True, exist_ok=True)
     s = Sarvam()

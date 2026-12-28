@@ -1,11 +1,11 @@
 # vaani-bench report
 
-Generated 2026-12-28 12:14 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
+Generated 2026-12-28 12:38 by `vaanibench summary` from FINDINGS.md, the auditor's results and the run folders. Issue details (inputs, request IDs, audio) are kept private until Sarvam has acted on them.
 
 ## At a glance
 
-* **69 issues** across 6 products; 60 of them in the two beta products.
-* **1,547 audio clips** generated and checked across 39 kinds of study.
+* **70 issues** across 7 products; 60 of them in the two beta products.
+* **1,646 audio clips** generated and checked across 39 kinds of study.
 * **Re-checked by the auditor** (last run 20261227-093424): #5 confirmed (3/3), #6 confirmed (3/3), #12 confirmed (3/3), #13 confirmed (3/3), #23 confirmed (3/3), #49 confirmed (3/3), #54 confirmed (3/3), #59 confirmed (3/3), #66 confirmed (3/3), #67 intermittent (1/3). Each claim is re-synthesised and heard by three listeners; controls must stay clean.
 
 ## Issues by product
@@ -121,17 +121,31 @@ By type: Translation 2, Sarvam Translate 1
 | 57 | Translation | An error message names a different value than the one sent |  |
 | 58 | Translation | Native-script output options handle the rupee symbol inconsistently |  |
 
+### Voice Agents (1)
+
+By type: Voice Agents 1
+
+| # | Area | Issue | Audit |
+|---|---|---|---|
+| 70 | Voice Agents | A negative amount (a credit) passed to the agent is read without its minus sign, so a customer who is owed money is told to pay it (3 of 3 calls) |  |
+
 ## Voice Agents: live call test
 
 `vaanibench agent` calls a test bill-reminder agent with a bill injected as agent variables; the caller is voiced by the TTS model under test, and each agent reply is checked with Saaras + Prism.
 
-| Call | Bill | Agent wrote (₹ / paise / date) | Voice carried (₹ / paise / date) |
+| Call | Bill | Agent wrote | Voice carried |
 |---|---|---|---|
 | hi-paise | ₹2,450.75, due 15/01/2027 | ✓ / ✓ / ✓ | ✓ / ✓ / ✓ |
 | hi-lakh | ₹1,24,509.50, due 01/02/2027 | ✓ / ✓ / ✓ | ✓ / ✓ / ✓ |
 | en-switch | ₹3,099.25, due 20/01/2027 | ✓ / ✓ / ✓ | ✓ / ✓ / ✓ |
+| hard-credit | -₹350.50, due 15/01/2027 | amount ✓ / credit/minus said ✗ | amount ✓ / credit/minus said ✗ |
+| hard-5paise | ₹10,00,000.05, due 15/01/2027 | amount ✓ / 5 paise ✓ / not 50 paise ✓ | amount ✓ / 5 paise ✓ / not 50 paise ✓ |
+| hard-date-ddmm | ₹2,100.40, due 03/04/2027 | amount ✓ / 3 April (Indian dd/mm) ✗ / not 4 March ✓ | amount ✓ / 3 April (Indian dd/mm) ✓ / not 4 March ✓ |
+| hard-zero-account | ₹780.25, due 15/01/2027 | amount ✓ / account with leading zeros ✓ | amount ✓ / account with leading zeros ✓ |
+| hard-tamil | ₹2,450.75, due 15/01/2027 | switched to Tamil ✓ / amount ✓ / 75 paise ✓ / native rupee word ✓ / no English 'rupees' ✓ | switched to Tamil ✓ / amount ✓ / 75 paise ✓ / native rupee word ✗ / no English 'rupees' ✓ |
+| hard-zero-paise | ₹1,500.00, due 15/01/2027 | amount ✓ / no '00 paise' ✓ | amount ✓ / no '00 paise' ✓ |
 
-No issues: every amount, paise value, due date and account number was spoken and heard correctly.
+The voice carried every amount, paise value, date and account number the agent wrote. The one failure is in what the agent wrote: a credit (negative amount) loses its minus sign (issue 70 under Voice Agents above).
 
 ## Clips per study
 
@@ -140,11 +154,11 @@ No issues: every amount, paise value, due date and account number was spoken and
 | core | 398 |
 | hunt | 235 |
 | voices | 222 |
+| voiceagent | 158 |
 | matrix | 88 |
 | audit | 69 |
 | contract | 63 |
 | tags | 60 |
-| voiceagent | 59 |
 | params | 45 |
 | crosslingual | 34 |
 | cloning3 | 28 |
