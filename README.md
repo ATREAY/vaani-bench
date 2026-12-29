@@ -12,6 +12,17 @@ writes a report of what broke, with request IDs, audio and transcripts, so the f
 [![vaani-bench results site](docs/screenshot.png)](https://atreay.github.io/vaani-bench/)
 *The [live results page](https://atreay.github.io/vaani-bench/): a plain-language verdict, playable clips with what the AI listener heard, and the findings.*
 
+## In 60 seconds
+
+| | |
+|---|---|
+| **What it is** | An automated beta tester: it makes Sarvam's latest TTS model speak hundreds of targeted cases in 11 languages, listens back with two Sarvam speech models (Saaras, Dictate), and lets Sarvam Prism decide whether the words match. |
+| **What it found** | **71 issues** across the TTS model (46), the voice-cloning beta (15), Voice Agents (1) and four other Sarvam APIs (9), from about 1,730 checked clips. The ones that matter most are money: a negative amount spoken as positive, "₹500/-" read as "500 rupees by", "₹2.5L" read as "2.5 rupees L". |
+| **Why you can trust it** | Every key finding was re-run by an independent auditor: 3 fresh generations, 3 listeners, a control sentence that must come out clean. 38 issues were reproduced again on 27–28 Dec; one that didn't reproduce was **withdrawn**, and two were corrected. |
+| **Did it help?** | The full report (inputs, request IDs, audio) went to Sarvam. Their support team reviewed it, checked the Voice Agents calls, and shared it with the TTS, voice-cloning and Voice Agents teams. |
+| **How it's built** | One command (`vaanibench`) for the suite, experiments, cloning tests, live phone calls through Sarvam Voice Agents, an AI bug hunter (Sarvam 105B plans new tests) and the auditor. 10 Sarvam products, 22 offline tests, a live results site. |
+| **What worked well** | Word-perfect intelligibility in 11 languages, 222 of 224 voices working, expressive tags applied rather than read aloud, about 1 s per sentence, and every amount and date carried correctly through live agent calls. |
+
 ## Start here
 
 ```bash
@@ -35,7 +46,7 @@ Then open the `report.md` path it prints. Not a programmer? The
 | run the offline tests | `uv run pytest -q` |
 
 **Results so far:** 71 issues across the latest TTS model, the voice-cloning beta and five other Sarvam products,
-from about 1,650 checked clips; 38 re-verified on 27–28 Dec by the auditor, direct API checks or live calls. Summary in [REPORT.md](REPORT.md),
+from about 1,730 checked clips; 38 re-verified on 27–28 Dec by the auditor, direct API checks or live calls. Summary in [REPORT.md](REPORT.md),
 dated log in [FINDINGS.md](FINDINGS.md).
 
 ## How it works
