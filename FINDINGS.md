@@ -246,7 +246,7 @@ company, "Vaani Power"), with the caller voiced by the latest TTS model and a bi
 
 | # | Area | Issue |
 |---|---|---|
-| 70 | Voice Agents | A negative amount (a credit) passed to the agent is read without its minus sign, so a customer who is owed money is told to pay it (3 of 3 calls) |
+| 70 | Voice Agents | A negative amount (a credit) passed to the agent is read without its minus sign, so a customer who is owed money is told to pay it (3 of 3 calls). Sarvam support (28 Dec): the agent's instructions did not cover credits, so this may be a configuration gap rather than a platform bug; being re-tested with an added instruction |
 
 Unconfirmed lead (not counted): in one Tamil call the listener heard 2,480 where the agent wrote 2,450; it did not repeat
 in two re-runs.
@@ -277,3 +277,11 @@ auditor (3 runs, 3 listeners, controls clean; #7 by Dictate in 3 of 3 runs), 16 
 #21's warning no longer appears, and #48 still reproduces in Punjabi but not in Gujarati. The rest rely on their
 original runs (listed in the report with run counts and request IDs).
 
+
+## Dec 29: Sarvam's response
+
+- The full report and the audio for the five key issues were sent to Sarvam. Their support team confirmed it was shared
+  with the TTS, voice-cloning and Voice Agents teams.
+- On #70 they checked the agent and its 27 calls: its instructions ask for amounts in rupees and paise but say nothing
+  about credits. Their suggested fix is one instruction line ("speak a negative amount as a credit"). #70 stays listed
+  until the re-test, and will be moved to a configuration note if the agent then reads credits correctly.

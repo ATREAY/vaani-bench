@@ -198,8 +198,16 @@ Punjabi, Odia and English (8 voices × 11 languages matrix, cross-lingual meanin
 
 ## Status
 
-Build week (Dec 25–30, 2026). Everything above is working, including the Voice Agents call test; remaining work is the
-final demo video.
+**Shipped** (Dec 29, 2026). Every command in this README works end to end: the core suite, the experiments, voice
+cloning, the Voice Agents call test, the bug hunter, the auditor, the combined report and the results site.
+
+## How the findings reached Sarvam
+
+- Summaries are public in [FINDINGS.md](FINDINGS.md) and [REPORT.md](REPORT.md). Exact inputs, request IDs and audio
+  are kept private, because the model under test is not released yet.
+- The full report (71 issues, each with its evidence) went to Sarvam through the hackathon feedback form and by email.
+  Sarvam's support team confirmed on 28 Dec that it was shared with the teams that own the TTS model, the voice-cloning
+  beta and Voice Agents, and asked for the audio of the five key issues, which was sent.
 
 ## License
 
